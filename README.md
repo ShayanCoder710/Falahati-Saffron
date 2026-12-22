@@ -18,7 +18,7 @@ A Persian (RTL) online store for saffron.
 ```
 app.py              app factory, filters and context processors
 blueprints/         route modules: shop, account, admin
-config.py           local configuration (values can also come from env vars)
+config.py           local configuration (plain values)
 config.example.py   sample configuration
 constants.py        shared status labels, icons and limits
 helpers.py          shared decorators and order/product helpers
@@ -51,14 +51,14 @@ wsgi.py             WSGI entry point
    pip install -r requirements.txt
    ```
 
-2. Optionally copy `config.example.py` to `config.py` and change the values,
-   or set them as environment variables:
+2. Optionally copy `config.example.py` to `config.py` and change the plain
+   values in it:
 
    ```
-   SECRET_KEY       a long random string
-   DATABASE_URL     sqlite:///falahati_safferon.db  (the default)
-   ADMIN_USERNAME   admin panel username
-   ADMIN_PASSWORD   admin panel password
+   SECRET_KEY
+   SQLALCHEMY_DATABASE_URI
+   ADMIN_USERNAME
+   ADMIN_PASSWORD
    ```
 
 3. Run:
