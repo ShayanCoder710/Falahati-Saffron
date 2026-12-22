@@ -3,29 +3,37 @@
 {% block content %}
 <div class="container">
     <div class="page-header">
-        <h1 class="page-title">جزئیات سفارش #{{ order.id }}</h1>
-        <a href="{{ url_for('admin_orders') }}" class="btn btn-secondary btn-sm">بازگشت به فهرست سفارشات</a>
+        <div>
+            <span class="section-eyebrow">مدیریت سفارشات</span>
+            <h1 class="page-title">جزئیات سفارش #{{ order.id | fa_digits }}</h1>
+        </div>
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-right"></i>بازگشت به سفارشات
+        </a>
     </div>
 
     <div class="dashboard-section">
         <div class="order-detail-grid">
             <div>
-                <h3>مشتری</h3>
+                <h3><i class="bi bi-person"></i> مشتری</h3>
                 <p><strong>نام:</strong> {{ order.customer_name }}</p>
-                <p><strong>تلفن:</strong> {{ order.customer_phone }}</p>
+                <p><strong>تلفن:</strong> <span dir="ltr">{{ order.customer_phone | fa_digits }}</span></p>
                 <p><strong>آدرس:</strong> {{ order.customer_address }}</p>
             </div>
             <div>
-                <h3>وضعیت و پرداخت</h3>
+                <h3><i class="bi bi-credit-card"></i> وضعیت و پرداخت</h3>
                 <p><strong>وضعیت:</strong> <span class="status-badge status-{{ order.status }}">{{ status_labels.get(order.status, order.status) }}</span></p>
                 <p><strong>شناسه پرداخت:</strong> <code dir="ltr">{{ order.payment_ref or '-' }}</code></p>
                 <p><strong>تاریخ ثبت:</strong> {{ order.created_at | fa_date('%Y/%m/%d %H:%M') }}</p>
+                {% if order.coupon_code %}<p><strong>کد تخفیف:</strong> <code>{{ order.coupon_code }}</code></p>{% endif %}
             </div>
         </div>
     </div>
 
     <div class="dashboard-section">
-        <h3>اقلام سفارش</h3>
+        <div class="section-head-row">
+            <h3><i class="bi bi-bag"></i>اقلام سفارش</h3>
+        </div>
         <div class="table-wrap">
             <table class="data-table">
             <thead><tr><th>محصول</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead>
@@ -48,27 +56,31 @@
     </div>
 
     <div class="dashboard-section">
-        <h3>تغییر وضعیت</h3>
-        <form method="POST" action="{{ url_for('admin_order_status', oid=order.id) }}" class="status-form">
+        <div class="section-head-row">
+            <h3><i class="bi bi-arrow-repeat"></i>تغییر وضعیت</h3>
+        </div>
+        <form method="POST" action="{{ url_for('admin.order_status', oid=order.id) }}" class="status-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="status" id="statusValue" value="{{ order.status }}">
             <div class="status-picker" id="statusPicker">
                 <button type="button" class="status-picker-trigger" id="statusTrigger" aria-haspopup="listbox" aria-expanded="false">
-                    <span class="status-picker-icon status-icon--{{ order.status }}">{{ status_icons.get(order.status, '') }}</span>
+                    <span class="status-picker-icon status-icon--{{ order.status }}"><i class="bi {{ status_icons.get(order.status, 'bi-circle') }}"></i></span>
                     <span class="status-picker-label" id="statusLabel">{{ status_labels.get(order.status, order.status) }}</span>
                     <span class="status-picker-arrow"></span>
                 </button>
                 <div class="status-picker-menu" id="statusMenu" role="listbox" hidden>
                     {% for key, label in status_labels.items() %}
                     <button type="button" class="status-picker-option status-option--{{ key }}" data-value="{{ key }}" data-label="{{ label }}" data-icon="{{ status_icons.get(key, '') }}" role="option" {% if order.status == key %}aria-selected="true"{% endif %}>
-                        <span class="status-picker-option-icon">{{ status_icons.get(key, '') }}</span>
+                        <span class="status-picker-option-icon"><i class="bi {{ status_icons.get(key, 'bi-circle') }}"></i></span>
                         <span class="status-picker-option-label">{{ label }}</span>
-                        <span class="status-picker-check">✓</span>
+                        <span class="status-picker-check"><i class="bi bi-check2"></i></span>
                     </button>
                     {% endfor %}
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary">ذخیره وضعیت</button>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2"></i>ذخیره وضعیت
+            </button>
         </form>
     </div>
 </div>

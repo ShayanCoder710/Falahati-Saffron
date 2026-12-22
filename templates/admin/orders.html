@@ -2,8 +2,29 @@
 {% block title %}مدیریت سفارشات - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <h1 class="page-title">مدیریت سفارشات</h1>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">مدیریت</span>
+            <h1 class="page-title">سفارشات</h1>
+        </div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-speedometer2"></i>داشبورد
+        </a>
+    </div>
+
     {% if orders %}
+    <div class="filter-tabs" role="group" aria-label="فیلتر وضعیت سفارش">
+        <button type="button" class="filter-tab is-active" data-status-filter="all" aria-pressed="true">
+            همه <span>{{ orders | length | fa_num }}</span>
+        </button>
+        {% for key, label in status_labels.items() %}
+        {% set count = orders | selectattr('status', 'equalto', key) | list | length %}
+        <button type="button" class="filter-tab" data-status-filter="{{ key }}" aria-pressed="false">
+            <i class="bi {{ status_icons.get(key, 'bi-circle') }}"></i>{{ label }} <span>{{ count | fa_num }}</span>
+        </button>
+        {% endfor %}
+    </div>
+
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr>
@@ -12,23 +33,30 @@
             </tr></thead>
             <tbody>
             {% for o in orders %}
-            <tr>
-                <td>#{{ o.id }}</td>
+            <tr data-status="{{ o.status }}">
+                <td><a class="order-id" href="{{ url_for('admin.order_detail', oid=o.id) }}">#{{ o.id | fa_digits }}</a></td>
                 <td>{{ o.customer_name }}</td>
-                <td dir="ltr">{{ o.customer_phone }}</td>
+                <td dir="ltr">{{ o.customer_phone | fa_digits }}</td>
                 <td>{{ o.total_price | fa_num }} تومان</td>
                 <td><span class="status-badge status-{{ o.status }}">{{ status_labels.get(o.status, o.status) }}</span></td>
-                <td>{{ o.created_at | fa_date }}</td>
+                <td>{{ o.created_at | fa_date('%Y/%m/%d') }}</td>
                 <td class="actions">
-                    <a href="{{ url_for('admin_order_detail', oid=o.id) }}" class="btn btn-sm btn-secondary">جزئیات</a>
+                    <a href="{{ url_for('admin.order_detail', oid=o.id) }}" class="btn btn-sm btn-secondary">
+                        <i class="bi bi-eye"></i>جزئیات
+                    </a>
                 </td>
             </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
+    <p class="filter-empty" id="ordersFilterEmpty" hidden>سفارشی با این وضعیت وجود ندارد.</p>
     {% else %}
-        <p class="no-products">سفارشی ثبت نشده است</p>
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-receipt"></i></div>
+        <h3>هنوز سفارشی ثبت نشده است</h3>
+        <p>سفارش‌های مشتریان پس از ثبت خرید در این بخش نمایش داده می‌شوند.</p>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

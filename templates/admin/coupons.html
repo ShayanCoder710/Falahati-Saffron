@@ -2,174 +2,103 @@
 {% block title %}مدیریت کدهای تخفیف - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <div class="about-admin-wrap">
-        <div class="about-admin-hero">
-            <div class="about-admin-hero-icon"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></div>
-            <h1>مدیریت کدهای تخفیف</h1>
-            <p>کاربر می‌تواند هنگام خرید کد تخفیف را وارد کند؛ بیشترین درصد اعمال می‌شود</p>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">مدیریت فروش</span>
+            <h1 class="page-title">کدهای تخفیف</h1>
         </div>
-        <div class="about-admin-card">
-            <div class="about-admin-card-head">
-                <h3>کدهای تخفیف فعال</h3>
-                <p>کد تا پایان تاریخ انقضا و سقف استفاده قابل استفاده است</p>
-            </div>
-            {% if coupons %}
-            <div class="discount-list">
-                {% for c in coupons %}
-                <div class="discount-row">
-                    <div class="discount-info">
-                        {% if c.title %}<span class="discount-title">{{ c.title }}</span>{% endif %}
-                        <span class="discount-percent">{{ c.percent | fa_num }}٪</span>
-                        <span class="discount-range">{{ c.code }}</span>
-                        <span class="discount-range">انقضا: {{ c.expires_at | fa_date }}</span>
-                        {% if c.item_limit %}
-                        <span class="discount-range">روی {{ c.item_limit | fa_num }} کالای اول سبد</span>
-                        {% endif %}
-                        <span class="discount-range">{{ c.used_count | fa_num }} از {{ c.max_uses | fa_num }} استفاده</span>
-                    </div>
-                    <form method="POST" action="{{ url_for('admin_coupon_delete', cid=c.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-danger btn-sm">حذف</button>
-                    </form>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <p class="no-discounts">کد تخفیفی ثبت نشده است.</p>
-            {% endif %}
-            <form method="POST" action="{{ url_for('admin_coupon_add') }}" class="discount-add-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="discount-fields discount-fields--four">
-                    <div class="form-group">
-                        <label for="c_title">عنوان کد</label>
-                        <input type="text" id="c_title" name="title" maxlength="200" placeholder="مثلاً جشنواره تابستون">
-                    </div>
-                    <div class="form-group">
-                        <label for="code">کد تخفیف</label>
-                        <input type="text" id="code" name="code" placeholder="مثلاً SAFFRON20" dir="ltr">
-                    </div>
-                    <div class="form-group">
-                        <label for="percent">درصد تخفیف (۱ تا ۹۰)</label>
-                        <input type="number" id="percent" name="percent" min="1" max="90" placeholder="مثلاً ۲۰">
-                    </div>
-                    <div class="form-group">
-                        <label for="item_limit">تعداد کالا (خالی = همه)</label>
-                        <input type="number" id="item_limit" name="item_limit" min="1" placeholder="مثلاً ۲">
-                    </div>
-                    <div class="form-group">
-                        <label for="expires_at">تاریخ انقضا (شمسی)</label>
-                        <input type="text" id="expires_at" name="expires_at" dir="ltr"
-                               placeholder="۱۴۰۵/۰۷/۱۲" autocomplete="off">
-                        <small class="date-note" id="expiresNote" data-default="اگر تاریخ را وارد نکنید، کد همیشگی است">قالب: سال/ماه/روز شمسی — مثل ۱۴۰۵/۰۷/۱۲. اگر خالی بگذارید، کد همیشگی است</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="max_uses">سقف استفاده</label>
-                        <input type="number" id="max_uses" name="max_uses" min="1" placeholder="مثلاً ۱۰۰" required>
-                    </div>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">افزودن کد تخفیف</button>
-                </div>
-            </form>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-speedometer2"></i>داشبورد
+        </a>
+    </div>
+
+    <div class="dashboard-section">
+        <div class="section-head-row">
+            <h2><i class="bi bi-ticket-perforated"></i>کدهای ثبت‌شده</h2>
         </div>
+        <p class="field-hint" style="margin: 0 0 1rem;">
+            کاربر می‌تواند هنگام خرید کد تخفیف را وارد کند؛ در صورت همپوشانی، بیشترین درصد اعمال می‌شود.
+        </p>
+        {% if coupons %}
+        <div class="discount-list">
+            {% for c in coupons %}
+            {% set expired = c.expires_at and c.expires_at < now %}
+            {% set full = c.max_uses and c.used_count >= c.max_uses %}
+            <div class="discount-row">
+                <div class="discount-info">
+                    <code class="coupon-code">{{ c.code }}</code>
+                    <span class="discount-percent">{{ c.percent | fa_num }}٪</span>
+                    {% if c.title %}<span class="discount-title">{{ c.title }}</span>{% endif %}
+                    {% if expired %}
+                    <span class="pill pill--off"><i class="bi bi-clock-history"></i>منقضی شده</span>
+                    {% elif full %}
+                    <span class="pill pill--off"><i class="bi bi-slash-circle"></i>تکمیل شده</span>
+                    {% else %}
+                    <span class="pill pill--ok"><i class="bi bi-check-circle"></i>فعال</span>
+                    {% endif %}
+                </div>
+                <div class="coupon-usage">
+                    <span class="coupon-usage-text"><i class="bi bi-people"></i> {{ c.used_count | fa_num }} از {{ c.max_uses | fa_num }} استفاده</span>
+                    <span class="coupon-usage-bar" aria-hidden="true">
+                        <span style="width: {{ ((c.used_count / c.max_uses * 100) if c.max_uses else 0) | round(0, 'floor') | int }}%"></span>
+                    </span>
+                    <span class="discount-range">
+                        انقضا: {{ c.expires_at | fa_date }}{% if c.item_limit %} · روی {{ c.item_limit | fa_num }} کالای اول سبد{% endif %}
+                    </span>
+                </div>
+                <form method="POST" action="{{ url_for('admin.coupon_delete', cid=c.id) }}"
+                      data-confirm="کد تخفیف «{{ c.code }}» حذف شود؟">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash3"></i>حذف
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="no-discounts">کد تخفیفی ثبت نشده است.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin.coupon_add') }}" class="discount-add-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="section-head-row">
+                <h3><i class="bi bi-plus-circle"></i>افزودن کد تخفیف</h3>
+            </div>
+            <div class="discount-fields discount-fields--four">
+                <div class="form-group">
+                    <label for="c_title">عنوان کد</label>
+                    <input type="text" id="c_title" name="title" maxlength="200" placeholder="مثلاً جشنواره تابستون">
+                </div>
+                <div class="form-group">
+                    <label for="code">کد تخفیف</label>
+                    <input type="text" id="code" name="code" placeholder="مثلاً SAFFRON20" dir="ltr" required>
+                </div>
+                <div class="form-group">
+                    <label for="percent">درصد تخفیف (۱ تا ۹۰)</label>
+                    <input type="number" id="percent" name="percent" min="1" max="90" placeholder="مثلاً ۲۰" required>
+                </div>
+                <div class="form-group">
+                    <label for="item_limit">تعداد کالا (خالی = همه)</label>
+                    <input type="number" id="item_limit" name="item_limit" min="1" placeholder="مثلاً ۲">
+                </div>
+                <div class="form-group">
+                    <label for="expires_at">تاریخ انقضا (شمسی)</label>
+                    <input type="text" id="expires_at" name="expires_at" dir="ltr"
+                           placeholder="۱۴۰۵/۰۷/۱۲" autocomplete="off">
+                    <small class="date-note" id="expiresNote" data-default="اگر تاریخ را خالی بگذارید، کد همیشگی است">قالب: سال/ماه/روز شمسی — مثل ۱۴۰۵/۰۷/۱۲. اگر خالی بگذارید، کد همیشگی است</small>
+                </div>
+                <div class="form-group">
+                    <label for="max_uses">سقف استفاده</label>
+                    <input type="number" id="max_uses" name="max_uses" min="1" placeholder="مثلاً ۱۰۰" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i>افزودن کد تخفیف
+                </button>
+            </div>
+        </form>
     </div>
 </div>
-<script>
-(function(){
-    var input = document.getElementById('expires_at');
-    var note = document.getElementById('expiresNote');
-    if (!input || !note) { return; }
-
-    var DEFAULT_NOTE = note.getAttribute('data-default') || 'اگر تاریخ را انتخاب نکنید، کد همیشگی است';
-    var faDigits = '۰۱۲۳۴۵۶۷۸۹';
-
-    function toEnglish(raw){
-        var out = '';
-        for (var i = 0; i < raw.length; i++){
-            var ch = raw.charAt(i);
-            var idx = faDigits.indexOf(ch);
-            out += idx > -1 ? String(idx) : ch;
-        }
-        return out.replace(/[۰-۹]/g, function(d){ return String(faDigits.indexOf(d)); });
-    }
-
-    function fa(text){
-        return String(text).replace(/\d/g, function(d){ return faDigits[Number(d)]; });
-    }
-
-    function parse(raw){
-        var parts = toEnglish(raw).trim().split(/[-/]/);
-        if (parts.length !== 3) { return null; }
-        for (var i = 0; i < 3; i++){
-            if (!/^\d+$/.test(parts[i])) { return null; }
-        }
-        var jy = Number(parts[0]), jm = Number(parts[1]), jd = Number(parts[2]);
-        var lengths = [31,31,31,31,31,31,30,30,30,30,30, jalaliIsLeap(jy) ? 30 : 29];
-        if (jy < 1 || jm < 1 || jm > 12 || jd < 1 || jd > lengths[jm - 1]) { return null; }
-        return [jy, jm, jd];
-    }
-
-    function jalaliIsLeap(jy){
-        return [1,5,9,13,17,22,26,30].indexOf(jy % 33) > -1;
-    }
-
-    function gregorianToJalali(gy, gm, gd){
-        var gDays = [0,31,59,90,120,151,181,212,243,273,304,334];
-        var jy, shift;
-        if (gy > 1600){ jy = 979; shift = gy - 1600; } else { jy = 0; shift = gy - 621; }
-        var gy2 = gm > 2 ? shift + 1 : shift;
-        var days = 365 * shift + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100)
-            + Math.floor((gy2 + 399) / 400) - 80 + gd + gDays[gm - 1];
-        jy += 33 * Math.floor(days / 12053);
-        days %= 12053;
-        jy += 4 * Math.floor(days / 1461);
-        days %= 1461;
-        if (days > 365){ jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
-        if (days < 186){ return [jy, 1 + Math.floor(days / 31), 1 + days % 31]; }
-        return [jy, 7 + Math.floor((days - 186) / 30), 1 + (days - 186) % 30];
-    }
-
-    function todayJalali(){
-        var now = new Date();
-        return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    }
-
-    function jalaliOrdinal(jy, jm, jd){
-        var lengths = [31,31,31,31,31,31,30,30,30,30,30, jalaliIsLeap(jy) ? 30 : 29];
-        var total = 0;
-        for (var y = 1; y < jy; y++){ total += jalaliIsLeap(y) ? 366 : 365; }
-        for (var m = 1; m < jm; m++){ total += lengths[m - 1]; }
-        return total + jd;
-    }
-
-    function render(){
-        var raw = input.value.trim();
-        if (!raw){
-            note.textContent = DEFAULT_NOTE;
-            note.classList.remove('is-set');
-            return;
-        }
-        var parsed = parse(raw);
-        if (!parsed){
-            note.textContent = 'قالب نامعتبر — سال/ماه/روز شمسی، مثل ' + fa('1405/07/12');
-            note.classList.remove('is-set');
-            return;
-        }
-        var diff = jalaliOrdinal(parsed[0], parsed[1], parsed[2]) - jalaliOrdinal.apply(null, todayJalali());
-        if (diff < 0){
-            note.textContent = 'این تاریخ گذشته است و کد بلافاصله منقضی می‌شود';
-            note.classList.remove('is-set');
-            return;
-        }
-        note.textContent = diff === 0
-            ? 'کد تا امشب پایان می‌یابد'
-            : 'اعتبار کد: ' + fa(diff) + ' روز دیگر';
-        note.classList.add('is-set');
-    }
-
-    input.addEventListener('change', render);
-    input.addEventListener('input', render);
-    render();
-})();
-</script>
 {% endblock %}

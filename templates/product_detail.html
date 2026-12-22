@@ -2,21 +2,27 @@
 {% block title %}{{ product.name }} - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
+    <nav class="breadcrumbs" aria-label="مسیر صفحه">
+        <a href="{{ url_for('main.home') }}">صفحه اصلی</a>
+        <i class="bi bi-chevron-left"></i>
+        <span>{{ product.name }}</span>
+    </nav>
     <div class="product-detail">
         <div class="product-detail-image">
             {% if product.image %}
                 <img src="{{ url_for('static', filename='images/' + product.image) }}" alt="{{ product.name }}">
             {% else %}
-                <div class="image-placeholder"><img src="{{ url_for('static', filename='images/icon.png') }}" alt="" style="width:88px;height:88px;object-fit:contain;"></div>
+                <div class="image-placeholder"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></div>
             {% endif %}
         </div>
         <div class="product-detail-info">
-            {% if product.code %}<span class="product-code">کد: {{ product.code }}</span>{% endif %}
+            {% if product.code %}<span class="product-code"><i class="bi bi-upc"></i> کد: {{ product.code }}</span>{% endif %}
             <h1>{{ product.name }}</h1>
-            <p class="price">{{ product.price | fa_num }} تومان</p>
+            {% if product.category %}<span class="product-cat">{{ product.category }}</span>{% endif %}
+            <p class="price">{{ product.price | fa_num }} <small>تومان</small></p>
             {% if product.discounts %}
             <div class="discount-tiers">
-                <span class="discount-tiers-title">تخفیف خرید عمده</span>
+                <span class="discount-tiers-title"><i class="bi bi-tags"></i> تخفیف خرید عمده</span>
                 {% for d in product.discounts %}
                 <div class="discount-tier">
                     <span class="discount-percent">{{ d.percent | fa_num }}٪</span>
@@ -29,8 +35,8 @@
             </div>
             {% endif %}
             {% if global_discounts %}
-            <div class="discount-tiers">
-                <span class="discount-tiers-title">تخفیف سراسری</span>
+            <div class="discount-tiers discount-tiers--global">
+                <span class="discount-tiers-title"><i class="bi bi-brightness-high"></i> تخفیف سراسری</span>
                 {% for d in global_discounts %}
                 <div class="discount-tier">
                     <span class="discount-percent">{{ d.percent | fa_num }}٪</span>
@@ -45,25 +51,29 @@
             {% if product.description %}
                 <p class="description">{{ product.description }}</p>
             {% endif %}
-            <div class="stock-info">
+            <div class="stock-info{% if product.stock <= 0 %} stock-info--out{% endif %}">
                 {% if product.stock > 0 %}
-                    <span class="stock-in">موجود در انبار ({{ product.stock | fa_num }} عدد)</span>
+                    <i class="bi bi-check-circle"></i><span class="stock-in">موجود در انبار ({{ product.stock | fa_num }} عدد)</span>
                 {% else %}
-                    <span class="stock-out">ناموجود</span>
+                    <i class="bi bi-x-circle"></i><span class="stock-out">ناموجود</span>
                 {% endif %}
             </div>
             {% if product.stock > 0 %}
-            <form method="POST" action="{{ url_for('cart') }}" class="add-to-cart-form">
+            <form method="POST" action="{{ url_for('main.cart') }}" class="add-to-cart-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="product_id" value="{{ product.id }}">
                 <div class="quantity-input">
-                    <label for="qty">تعداد:</label>
-                    <input type="number" id="qty" name="quantity" value="1" min="1" max="{{ product.stock }}">
+                    <label for="qty">تعداد</label>
+                    <input type="number" id="qty" name="quantity" value="1" min="1" max="{{ product.stock }}" inputmode="numeric">
                 </div>
-                <button type="submit" class="btn btn-primary btn-block">افزودن به سبد خرید</button>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="bi bi-bag-plus"></i>افزودن به سبد خرید
+                </button>
             </form>
             {% endif %}
-            <a href="{{ url_for('home') }}" class="btn btn-secondary" style="margin-top:.9rem;">بازگشت به محصولات</a>
+            <a href="{{ url_for('main.home') }}#products" class="btn btn-secondary back-link">
+                <i class="bi bi-arrow-right"></i>بازگشت به محصولات
+            </a>
         </div>
     </div>
 </div>

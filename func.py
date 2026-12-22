@@ -1,20 +1,33 @@
 import hashlib
+import math
+import re
 import secrets
 
 from datetime import date, datetime
 
 from flask import session
 from sqlalchemy import or_
-
-import re
+from sqlalchemy.orm import joinedload, selectinload
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from extensions import db
-from models.models import AboutContent, Coupon, Discount, FooterContent, Order, Product
+from models import (
+    AboutContent, Coupon, Discount, FooterContent, Order, OrderItem, Product,
+)
 
 ALLOWED_TAGS = {
     'p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'h1', 'h2',
     'h3', 'h4', 'blockquote', 'a', 'span', 'div', 'hr',
 }
+
+ALLOWED_ATTRIBUTES = {'a': {'href'}}
+
+SAFE_URL = re.compile(r'^(https?://|mailto:|tel:|/|#)', re.IGNORECASE)
+
+TAG_PATTERN = re.compile(r'(?is)<\s*(/?)\s*([a-z0-9]+)(?=[\s/>])([^>]*)>')
+ATTR_PATTERN = re.compile(
+    r'''([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))'''
+)
 
 
 def strip_dangerous_html(text):
@@ -24,24 +37,31 @@ def strip_dangerous_html(text):
                      r'[^>]*/?>', '', cleaned)
 
     def clean_tag(match):
-        tag = match.group(0)
-        tag = re.sub(r'(?is)\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)',
-                     '', tag)
-        tag = re.sub(r'(?is)\s+(href|src)\s*=\s*("javascript:[^"]*"'
-                     r"|'javascript:[^']*'|javascript:[^\s>]+)", '', tag)
-        return tag
-
-    cleaned = re.sub(r'(?is)<[^>]+>', clean_tag, cleaned)
-
-    def filter_tag(match):
-        name = match.group(2).lower()
+        closing, raw_name, raw_attrs = match.groups()
+        name = raw_name.lower()
         if name not in ALLOWED_TAGS:
             return ''
-        return match.group(0)
+        if closing:
+            return f'</{name}>'
+        kept = []
+        allowed = ALLOWED_ATTRIBUTES.get(name, set())
+        for found in ATTR_PATTERN.finditer(raw_attrs):
+            attr = found.group(1).lower()
+            value = found.group(2)
+            if value is None:
+                value = found.group(3)
+            if value is None:
+                value = found.group(4)
+            if attr not in allowed:
+                continue
+            if attr == 'href' and not SAFE_URL.match(value.strip()):
+                continue
+            escaped = value.replace('&', '&amp;').replace('"', '&quot;')
+            kept.append(f'{attr}="{escaped}"')
+        attrs = (' ' + ' '.join(kept)) if kept else ''
+        return f'<{name}{attrs}>'
 
-    cleaned = re.sub(r'(?is)<\s*(/?)\s*([a-z0-9]+)(?=[\s/>])[^>]*>',
-                     filter_tag, cleaned)
-    return cleaned
+    return TAG_PATTERN.sub(clean_tag, cleaned)
 
 FOOTER_FIELDS = {
     'brand_name': 'زعفران فلاحتی',
@@ -117,19 +137,28 @@ def jalali_to_gregorian(jy, jm, jd):
 
 
 def hash_password(password):
-    salt = secrets.token_hex(32)
-    return f'{hashlib.sha256((password + salt).encode()).hexdigest()}:{salt}'
+    return generate_password_hash(password)
 
 
 def verify_password(password_hash, password):
-    if ':' not in password_hash:
+    if not password_hash:
         return False
-    stored_hash, salt = password_hash.split(':')
-    return hashlib.sha256((password + salt).encode()).hexdigest() == stored_hash
+    if ':' in password_hash and password_hash.count(':') == 1:
+        stored_hash, salt = password_hash.split(':')
+        candidate = hashlib.sha256((password + salt).encode()).hexdigest()
+        return secrets.compare_digest(candidate, stored_hash)
+    try:
+        return check_password_hash(password_hash, password)
+    except ValueError:
+        return False
 
 
 def is_valid_phone(phone):
-    digits = (phone or '').replace('+98', '').lstrip()
+    digits = re.sub(r'[\s-]', '', phone or '')
+    if digits.startswith('+98'):
+        digits = '0' + digits[3:]
+    elif digits.startswith('0098'):
+        digits = '0' + digits[4:]
     if not digits.startswith('0') or not 10 <= len(digits) <= 11:
         return False
     return digits.isdigit()
@@ -354,9 +383,10 @@ def parse_number(raw, default=None):
     if len(value) > 20:
         return None
     try:
-        return float(value)
+        number = float(value)
     except ValueError:
         return None
+    return number if math.isfinite(number) else None
 
 
 def clean_text(raw, maximum):
@@ -383,15 +413,17 @@ def parse_optional_int(raw, minimum=None, maximum=None):
 
 
 def search_products(keyword):
+    query = Product.query.options(selectinload(Product.discounts))
     if not keyword:
-        return Product.query.all()
-    like = f'%{keyword}%'
-    return Product.query.filter(or_(
-        Product.name.like(like),
-        Product.description.like(like),
-        Product.category.like(like),
-        Product.code.like(like),
-    )).all()
+        return query.order_by(Product.created_at.desc()).all()
+    escaped = keyword.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    like = f'%{escaped}%'
+    return query.filter(or_(
+        Product.name.like(like, escape='\\'),
+        Product.description.like(like, escape='\\'),
+        Product.category.like(like, escape='\\'),
+        Product.code.like(like, escape='\\'),
+    )).order_by(Product.created_at.desc()).all()
 
 
 def get_cart():
@@ -401,19 +433,41 @@ def get_cart():
     return session['cart']
 
 
+def _cart_entries():
+    entries = []
+    for entry in get_cart():
+        try:
+            product_id = int(entry.get('product_id'))
+            quantity = int(entry.get('quantity'))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if quantity > 0:
+            entries.append((product_id, quantity))
+    return entries
+
+
 def get_cart_details():
     coupon = active_coupon()
     coupon_percent = coupon.percent if coupon else 0
     global_discount = active_global_discount()
+    entries = _cart_entries()
+    if not entries:
+        return [], 0
+    product_ids = [pid for pid, _ in entries]
+    products = {p.id: p for p in Product.query.filter(Product.id.in_(product_ids)).all()}
+    discounts = {}
+    for discount in Discount.query.filter(Discount.product_id.in_(product_ids)).all():
+        discounts.setdefault(discount.product_id, []).append(discount)
     lines = []
-    for entry in get_cart():
-        product = db.session.get(Product, entry['product_id'])
+    for product_id, raw_quantity in entries:
+        product = products.get(product_id)
         if not product:
             continue
-        quantity = min(int(entry['quantity']), product.stock or 0)
+        quantity = min(raw_quantity, product.stock or 0)
         if quantity < 1:
             continue
-        discount = per_product_discount(product.id, quantity)
+        matches = [d for d in discounts.get(product.id, []) if discount_applies(d, quantity)]
+        discount = max(matches, key=lambda d: d.percent) if matches else None
         tier_percent = discount.percent if discount else 0
         lines.append({
             'product': product,
@@ -461,7 +515,10 @@ def get_cart_details():
 
 def get_user_orders(user_id):
     orders = []
-    for order in Order.query.filter_by(user_id=user_id).order_by(Order.created_at.desc()).all():
+    query = Order.query.options(
+        joinedload(Order.items).joinedload(OrderItem.product)
+    ).filter_by(user_id=user_id).order_by(Order.created_at.desc())
+    for order in query.all():
         lines = [
             f'{item.product.name if item.product else f"محصول #{item.product_id}"} × {item.quantity}'
             for item in order.items

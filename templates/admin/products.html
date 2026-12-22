@@ -3,36 +3,65 @@
 {% block content %}
 <div class="container">
     <div class="page-header">
-        <h1 class="page-title">مدیریت محصولات</h1>
-        <a href="{{ url_for('admin_product_add') }}" class="btn btn-primary">افزودن محصول جدید</a>
+        <div>
+            <span class="section-eyebrow">مدیریت</span>
+            <h1 class="page-title">محصولات</h1>
+        </div>
+        <a href="{{ url_for('admin.product_add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>افزودن محصول جدید
+        </a>
     </div>
+
     {% if products %}
     <div class="table-wrap">
     <table class="data-table">
         <thead><tr>
-            <th>کد</th><th>نام محصول</th><th>عکس</th><th>قیمت</th><th>موجودی</th><th>دسته‌بندی</th><th>عملیات</th>
+            <th>محصول</th><th>دسته‌بندی</th><th>قیمت</th><th>موجودی</th><th>تخفیف</th><th>عملیات</th>
         </tr></thead>
         <tbody>
         {% for p in products %}
         <tr>
-            <td>{{ p.code or '-' }}</td>
-            <td>{{ p.name }}</td>
             <td>
-                {% if p.image %}
-                    <img src="{{ url_for('static', filename='images/' + p.image) }}" alt="" class="thumb">
+                <span class="product-cell">
+                    {% if p.image %}
+                        <img src="{{ url_for('static', filename='images/' + p.image) }}" alt="" class="thumb">
+                    {% else %}
+                        <span class="no-image"><i class="bi bi-image"></i></span>
+                    {% endif %}
+                    <span>
+                        <strong>{{ p.name }}</strong>
+                        {% if p.code %}<small dir="ltr">{{ p.code }}</small>{% endif %}
+                    </span>
+                </span>
+            </td>
+            <td>{{ p.category or '-' }}</td>
+            <td>{{ p.price | fa_num }} تومان</td>
+            <td>
+                {% if p.stock <= 0 %}
+                <span class="pill pill--off"><i class="bi bi-x-circle"></i>ناموجود</span>
+                {% elif p.stock < 5 %}
+                <span class="pill pill--warn"><i class="bi bi-exclamation-triangle"></i>{{ p.stock | fa_num }} عدد</span>
                 {% else %}
-                    <span class="no-image">-</span>
+                <span class="pill pill--ok"><i class="bi bi-check-circle"></i>{{ p.stock | fa_num }} عدد</span>
                 {% endif %}
             </td>
-            <td>{{ p.price | fa_num }} تومان</td>
-            <td>{{ p.stock | fa_num }}</td>
-            <td>{{ p.category or '-' }}</td>
+            <td>
+                {% if p.discounts %}
+                <span class="pill pill--warn"><i class="bi bi-tags"></i>{{ p.discounts | length | fa_num }} تخفیف</span>
+                {% else %}
+                <span class="no-image">-</span>
+                {% endif %}
+            </td>
             <td class="actions">
-                <a href="{{ url_for('admin_product_edit', pid=p.id) }}" class="btn btn-sm btn-secondary">ویرایش</a>
-                <form method="POST" action="{{ url_for('admin_product_delete', pid=p.id) }}"
-                      class="inline-form" onsubmit="return confirm('آیا مطمئن هستید؟');">
+                <a href="{{ url_for('admin.product_edit', pid=p.id) }}" class="btn btn-sm btn-secondary">
+                    <i class="bi bi-pencil"></i>ویرایش
+                </a>
+                <form method="POST" action="{{ url_for('admin.product_delete', pid=p.id) }}"
+                      class="inline-form" data-confirm="محصول «{{ p.name }}» حذف شود؟">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-danger">حذف</button>
+                    <button type="submit" class="btn btn-sm btn-danger">
+                        <i class="bi bi-trash3"></i>حذف
+                    </button>
                 </form>
             </td>
         </tr>
@@ -41,7 +70,14 @@
     </table>
     </div>
     {% else %}
-        <p class="no-products">محصولی وجود ندارد</p>
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-box-seam"></i></div>
+        <h3>هنوز محصولی ثبت نشده است</h3>
+        <p>اولین محصول فروشگاه را اضافه کنید تا در صفحه اصلی نمایش داده شود.</p>
+        <a href="{{ url_for('admin.product_add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>افزودن محصول
+        </a>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

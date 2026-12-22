@@ -12,16 +12,18 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="username">نام کاربری</label>
-                <input type="text" id="username" name="username" required placeholder="نام کاربری خود را وارد کنید">
+                <input type="text" id="username" name="username" value="{{ form.get('username', '') if form else '' }}" required placeholder="نام کاربری خود را وارد کنید" autocomplete="username">
             </div>
             <div class="form-group">
                 <label for="password">رمز عبور</label>
-                <input type="password" id="password" name="password" required placeholder="رمز عبور خود را وارد کنید">
+                <input type="password" id="password" name="password" required placeholder="رمز عبور خود را وارد کنید" autocomplete="current-password">
             </div>
-            <button type="submit" class="btn btn-primary btn-block" style="margin-top:.4rem;">ورود</button>
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="bi bi-box-arrow-in-left"></i>ورود
+            </button>
         </form>
         <div class="auth-switch">
-            حساب ندارید؟ <a href="{{ url_for('user_register') }}">ثبت‌نام کنید</a>
+            حساب ندارید؟ <a href="{{ url_for('auth.user_register') }}">ثبت‌نام کنید</a>
         </div>
     </div>
 </div>

@@ -3,52 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8E1B2E">
     <title>{% block title %}زعفران فلاحتی{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_css %}{% endblock %}
-<script type="module">
-    import { Eggy } from "{{ url_for('static', filename='js/eggy.js') }}";
-    const FLASH_DURATION = 5000;
-    const FLASH_TYPE = { success: 'success', danger: 'error', error: 'error', warning: 'warning', info: 'info' };
-    const FLASH_TITLE = { success: 'انجام شد', danger: 'خطا', error: 'خطا', warning: 'توجه', info: 'اطلاع' };
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('[data-flash]').forEach(function (el) {
-            const category = el.dataset.type || 'info';
-            const div = document.createElement('div');
-            div.textContent = el.textContent.replace('×', '').trim();
-            Eggy({
-                type: FLASH_TYPE[category] || 'info',
-                title: FLASH_TITLE[category] || FLASH_TITLE.info,
-                message: div.innerHTML,
-                duration: FLASH_DURATION,
-                position: 'bottom-right'
-            });
-            el.remove();
-        });
-    });
-</script>
 </head>
 <body>
     <header class="header">
-        <nav class="navbar">
+        <nav class="navbar" aria-label="منوی اصلی">
             <div class="container">
-                <div class="nav-brand"><a href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""> زعفران فلاحتی</a></div>
-                <button class="nav-toggle" id="navToggle" aria-label="منو">
+                <a class="nav-brand" href="{{ url_for('main.home') }}">
+                    <img src="{{ url_for('static', filename='images/icon.png') }}" alt="">
+                    <span>زعفران فلاحتی</span>
+                </a>
+                <button class="nav-toggle" id="navToggle" type="button" aria-label="باز و بسته کردن منو" aria-controls="navMenu" aria-expanded="false">
                     <span></span><span></span><span></span>
                 </button>
                 <ul class="nav-menu" id="navMenu">
-                    <li><a href="{{ url_for('home') }}">صفحه اصلی</a></li>
-                    <li><a href="{{ url_for('about') }}">درباره ما</a></li>
-                    <li><a href="{{ url_for('cart') }}" class="nav-cart">
-                        سبد خرید
-                        {% if cart_count %}<span class="nav-badge">{{ cart_count | fa_num }}</span>{% endif %}
-                    </a></li>
+                    <li><a href="{{ url_for('main.home') }}"><i class="bi bi-house"></i>صفحه اصلی</a></li>
+                    <li><a href="{{ url_for('main.about') }}"><i class="bi bi-info-circle"></i>درباره ما</a></li>
+                    <li>
+                        <a href="{{ url_for('main.cart') }}" class="nav-cart">
+                            <i class="bi bi-bag"></i>سبد خرید
+                            {% if cart_count %}<span class="nav-badge">{{ cart_count | fa_num }}</span>{% endif %}
+                        </a>
+                    </li>
                     {% if session.get('user_id') %}
-                        <li><a href="{{ url_for('profile') }}" class="nav-account">حساب کاربری</a></li>
-                        <li><a href="{{ url_for('user_logout') }}" class="nav-logout">خروج</a></li>
+                        <li><a href="{{ url_for('auth.profile') }}" class="nav-account"><i class="bi bi-person-circle"></i>حساب کاربری</a></li>
+                        <li><a href="{{ url_for('auth.user_logout') }}" class="nav-logout"><i class="bi bi-box-arrow-right"></i>خروج</a></li>
                     {% else %}
-                        <li><a href="{{ url_for('user_login') }}" class="nav-login">ورود / ثبت‌نام</a></li>
+                        <li><a href="{{ url_for('auth.user_login') }}" class="nav-login"><i class="bi bi-person"></i>ورود / ثبت‌نام</a></li>
                     {% endif %}
                 </ul>
             </div>
@@ -58,11 +44,11 @@
     <main class="main">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-            <div class="container flash-container" id="flashContainer">
+            <div class="container">
                 {% for cat, msg in messages %}
-                <div class="alert alert-{{ cat }}" data-flash data-type="{{ cat }}">
-                    {{ msg }}
-                    <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+                <div class="alert alert-{{ cat }}" role="status" data-flash data-type="{{ cat }}">
+                    <span class="alert-text">{{ msg }}</span>
+                    <button class="alert-close" type="button" aria-label="بستن"><i class="bi bi-x-lg"></i></button>
                 </div>
                 {% endfor %}
             </div>
@@ -75,18 +61,26 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-col footer-brand-col">
-                    <div class="footer-logo-row">
+                    <a class="footer-logo-row" href="{{ url_for('main.home') }}">
                         <span class="footer-logo"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></span>
                         <span class="footer-name">{{ footer.brand_name }}</span>
-                    </div>
+                    </a>
                     <p class="footer-tagline">{{ footer.tagline }}</p>
-                    <a href="tel:{{ footer.phone }}" class="footer-cta">تماس با ما</a>
+                    <a href="tel:{{ footer.phone }}" class="footer-cta">
+                        <i class="bi bi-telephone"></i>تماس با ما
+                    </a>
                 </div>
                 <div class="footer-col footer-contact-col">
-                    <h4 class="footer-col-title">تماس با ما</h4>
-                    <a class="footer-contact-item" href="tel:{{ footer.phone }}">📞 {{ footer.phone | fa_digits }}</a>
-                    <a class="footer-contact-item" href="mailto:{{ footer.email }}">✉️ {{ footer.email }}</a>
-                    <span class="footer-contact-item footer-contact-static">⏰ {{ footer.hours }}</span>
+                    <h4 class="footer-col-title">راه‌های ارتباطی</h4>
+                    <a class="footer-contact-item" href="tel:{{ footer.phone }}">
+                        <i class="bi bi-telephone"></i><span>{{ footer.phone | fa_digits }}</span>
+                    </a>
+                    <a class="footer-contact-item" href="mailto:{{ footer.email }}">
+                        <i class="bi bi-envelope"></i><span>{{ footer.email }}</span>
+                    </a>
+                    <span class="footer-contact-item footer-contact-static">
+                        <i class="bi bi-clock"></i><span>{{ footer.hours }}</span>
+                    </span>
                 </div>
             </div>
             <div class="footer-bottom">
@@ -95,69 +89,7 @@
         </div>
     </footer>
 
-    <script>
-        window.CSRF_TOKEN = "{{ csrf_token() }}";
-        document.getElementById('navToggle').addEventListener('click', function(){
-            var menu = document.getElementById('navMenu');
-            var open = !menu.classList.contains('active');
-            menu.classList.toggle('active', open);
-            this.classList.toggle('active', open);
-        });
-        (function(){
-            var path = window.location.pathname;
-            document.querySelectorAll('#navMenu a').forEach(function(a){
-                var href = a.getAttribute('href');
-                if (href === path || (href !== '/' && path.indexOf(href) === 0)) {
-                    a.classList.add('is-current');
-                }
-            });
-        })();
-        document.querySelectorAll('#navMenu a').forEach(function(link){
-            link.addEventListener('click', function(){
-                document.getElementById('navMenu').classList.remove('active');
-                document.getElementById('navToggle').classList.remove('active');
-            });
-        });
-        (function(){
-            var hints = document.querySelectorAll('.username-hint');
-            hints.forEach(function(hint){
-                var group = hint.closest('.form-group');
-                var input = group ? group.querySelector('input[name="username"]') : null;
-                if (!input) return;
-                var text = hint.querySelector('.username-hint-text');
-                var ignoreId = hint.getAttribute('data-ignore');
-                var t = null;
-                function setState(cls, msg){
-                    hint.classList.remove('is-available','is-taken','is-checking');
-                    if (cls) hint.classList.add(cls);
-                    text.textContent = msg || '';
-                }
-                function check(){
-                    var u = input.value.trim();
-                    if (u.length < 3){ setState(null, ''); return; }
-                    setState('is-checking', 'در حال بررسی...');
-                    var url = '/api/username-available?username=' + encodeURIComponent(u);
-                    if (ignoreId) url += '&ignore_id=' + encodeURIComponent(ignoreId);
-                    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                    .then(function(r){ return r.text(); })
-                    .then(function(t){
-                        var box = document.createElement('div');
-                        box.innerHTML = t;
-                        var available = box.firstElementChild.getAttribute('data-available') === 'True';
-                        if (available) setState('is-available', 'این نام کاربری در دسترس است');
-                        else setState('is-taken', 'این نام کاربری در دسترس نیست');
-                    })
-                    .catch(function(){ setState(null, ''); });
-                }
-                input.addEventListener('input', function(){
-                    clearTimeout(t);
-                    t = setTimeout(check, 350);
-                });
-                input.addEventListener('blur', check);
-                if (input.value.trim().length >= 3) setTimeout(check, 400);
-            });
-        })();
-    </script>
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

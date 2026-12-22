@@ -3,17 +3,19 @@
 {% block content %}
 <div class="container">
     <div class="order-success{% if failed %} order-success--failed{% endif %}">
-        <div class="success-icon{% if failed %} is-failed{% endif %}">{{ '✓' if not failed else '✗' }}</div>
+        <div class="success-icon{% if failed %} is-failed{% endif %}">
+            <i class="bi {{ 'bi-x-lg' if failed else 'bi-check-lg' }}"></i>
+        </div>
         <h1>
-            {% if failed %}پرداخت ناموفق — سفارش لغو شد{% elif pending %}مکمل پرداخت: سفارش #{{ order.id }}{% else %}سفارش #{{ order.id }} با موفقیت ثبت شد{% endif %}
+            {% if failed %}پرداخت ناموفق — سفارش لغو شد{% elif pending %}مکمل پرداخت: سفارش #{{ order.id | fa_digits }}{% else %}سفارش #{{ order.id | fa_digits }} با موفقیت ثبت شد{% endif %}
         </h1>
         <p class="order-success-date">{{ order.created_at | fa_date('%Y/%m/%d %H:%M') }}</p>
         <span class="status-badge status-{{ order.status }}">{{ status_labels.get(order.status, order.status) }}</span>
         <div class="order-details">
-            <h2>اقلام سفارش</h2>
+            <h2><i class="bi bi-bag"></i> اقلام سفارش</h2>
             {% for it in items %}
             <div class="order-line">
-                <span>{{ it.name }} × {{ it.quantity | fa_num }}</span>
+                <span>{{ it.name }} <small>× {{ it.quantity | fa_num }}</small></span>
                 <span>{{ (it.price * it.quantity) | fa_num }} تومان</span>
             </div>
             {% endfor %}
@@ -23,19 +25,27 @@
             </div>
         </div>
         <div class="order-details">
-            <h2>اطلاعات ارسال</h2>
+            <h2><i class="bi bi-truck"></i> اطلاعات ارسال</h2>
             <p><strong>نام:</strong> {{ order.customer_name }}</p>
-            <p><strong>تلفن:</strong> {{ order.customer_phone }}</p>
+            <p><strong>تلفن:</strong> <span dir="ltr">{{ order.customer_phone }}</span></p>
             <p><strong>آدرس:</strong> {{ order.customer_address }}</p>
         </div>
         {% if failed %}
-        <p class="order-success-tip">اگر مبلغ از حساب شما کسر شده، با پشتیبانی در تماس باشید تا رسید پرداخت ارسال شود.</p>
+        <p class="order-success-tip">
+            <i class="bi bi-exclamation-triangle"></i>
+            اگر مبلغ از حساب شما کسر شده، با پشتیبانی در تماس باشید تا رسید پرداخت ارسال شود.
+        </p>
         {% endif %}
         <div class="order-success-actions">
             {% if pending %}
-            <a href="{{ url_for('order_pay', oid=order.id) }}" class="btn btn-primary">پرداخت سفارش</a>
+            <a href="{{ url_for('main.order_pay', oid=order.id) }}" class="btn btn-primary">
+                <i class="bi bi-credit-card"></i>پرداخت سفارش
+            </a>
             {% endif %}
-            <a href="{{ url_for('profile') }}" class="btn btn-secondary">بازگشت به حساب کاربری</a>
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-secondary">
+                <i class="bi bi-person"></i>حساب کاربری
+            </a>
+            <a href="{{ url_for('main.home') }}#products" class="btn btn-secondary">فروشگاه</a>
         </div>
     </div>
 </div>

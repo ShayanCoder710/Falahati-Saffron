@@ -2,16 +2,24 @@
 {% block title %}تکمیل خرید - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <h1 class="page-title">تکمیل خرید</h1>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">پرداخت</span>
+            <h1 class="page-title">تکمیل خرید</h1>
+        </div>
+        <a href="{{ url_for('main.cart') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-right"></i>بازگشت به سبد
+        </a>
+    </div>
     <div class="checkout-container">
         <div class="checkout-summary">
-            <h2>خلاصه سفارش</h2>
+            <h2><i class="bi bi-receipt"></i> خلاصه سفارش</h2>
             {% for item in items %}
             <div class="summary-item">
-                <span>{{ item.product.name }} × {{ item.quantity | fa_num }}</span>
+                <span>{{ item.product.name }} <small>× {{ item.quantity | fa_num }}</small></span>
                 <span>
                     {% if item.winner_percent %}<s>{{ (item.product.price * item.quantity) | fa_num }}</s>{% endif %}
-                    {{ (item.unit_price * item.quantity) | fa_num }} تومان
+                    <strong>{{ (item.unit_price * item.quantity) | fa_num }} تومان</strong>
                 </span>
             </div>
             {% endfor %}
@@ -19,41 +27,42 @@
                 <span>جمع کل</span>
                 <span>{{ total | fa_num }} تومان</span>
             </div>
-            <form method="POST" action="{{ url_for('coupon_apply') }}" class="coupon-form">
+            <form method="POST" action="{{ url_for('main.coupon_apply') }}" class="coupon-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="next" value="{{ url_for('checkout') }}">
+                <input type="hidden" name="next" value="{{ url_for('main.checkout') }}">
                 {% if active_coupon %}
                 <div class="coupon-applied">
-                    <span>کد تخفیف {{ active_coupon.code }} ({{ active_coupon.percent | fa_num }}٪)</span>
+                    <i class="bi bi-ticket-perforated"></i>
+                    <span>کد تخفیف {{ active_coupon.code }} ({{ active_coupon.percent | fa_num }}٪) اعمال شد</span>
                 </div>
                 {% endif %}
                 <div class="coupon-row">
-                    <input type="text" name="code" placeholder="کد تخفیف خود را وارد کنید" dir="ltr" {% if active_coupon %}value="{{ active_coupon.code }}"{% endif %}>
+                    <input type="text" name="code" placeholder="کد تخفیف" aria-label="کد تخفیف" dir="ltr" {% if active_coupon %}value="{{ active_coupon.code }}"{% endif %}>
                     {% if active_coupon %}
-                    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('coupon_remove') }}">حذف</button>
-                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
-                    {% else %}
-                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
+                    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('main.coupon_remove') }}">حذف</button>
                     {% endif %}
+                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
                 </div>
             </form>
         </div>
         <form method="POST" class="checkout-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <h2>اطلاعات ارسال</h2>
+            <h2><i class="bi bi-geo-alt"></i> اطلاعات ارسال</h2>
             <div class="form-group">
                 <label for="name">نام و نام خانوادگی</label>
                 <input type="text" id="name" name="name" value="{{ user.full_name or '' }}" required placeholder="نام و نام خانوادگی">
             </div>
             <div class="form-group">
                 <label for="phone">شماره تماس</label>
-                <input type="tel" id="phone" name="phone" value="{{ user.phone or '' }}" required placeholder="09123456789">
+                <input type="tel" id="phone" name="phone" value="{{ user.phone or '' }}" required placeholder="09123456789" dir="ltr">
             </div>
             <div class="form-group">
                 <label for="address">آدرس کامل</label>
                 <textarea id="address" name="address" required placeholder="آدرس پستی برای ارسال محصول">{{ user.address or '' }}</textarea>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">ثبت سفارش</button>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">
+                <i class="bi bi-shield-check"></i>ثبت سفارش
+            </button>
         </form>
     </div>
 </div>

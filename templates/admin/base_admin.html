@@ -3,51 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8E1B2E">
     <title>{% block title %}پنل مدیریت - زعفران فلاحتی{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_css %}{% endblock %}
-<script type="module">
-    import { Eggy } from "{{ url_for('static', filename='js/eggy.js') }}";
-    const FLASH_DURATION = 5000;
-    const FLASH_TYPE = { success: 'success', danger: 'error', error: 'error', warning: 'warning', info: 'info' };
-    const FLASH_TITLE = { success: 'انجام شد', danger: 'خطا', error: 'خطا', warning: 'توجه', info: 'اطلاع' };
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('[data-flash]').forEach(function (el) {
-            const category = el.dataset.type || 'info';
-            const div = document.createElement('div');
-            div.textContent = el.textContent.replace('×', '').trim();
-            Eggy({
-                type: FLASH_TYPE[category] || 'info',
-                title: FLASH_TITLE[category] || FLASH_TITLE.info,
-                message: div.innerHTML,
-                duration: FLASH_DURATION,
-                position: 'bottom-right'
-            });
-            el.remove();
-        });
-    });
-</script>
 </head>
-<body>
-    <header class="header admin-header">
-        <nav class="navbar admin-nav">
+<body class="admin-body">
+    <header class="header">
+        <nav class="navbar" aria-label="منوی مدیریت">
             <div class="container">
-                <div class="nav-brand"><a href="{{ url_for('admin_dashboard') }}"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""> پنل ادمین</a></div>
-                <button class="nav-toggle" id="navToggle" aria-label="منو">
+                <a class="nav-brand" href="{{ url_for('admin.dashboard') }}">
+                    <img src="{{ url_for('static', filename='images/icon.png') }}" alt="">
+                    <span>پنل مدیریت</span>
+                </a>
+                <button class="nav-toggle" id="navToggle" type="button" aria-label="باز و بسته کردن منو" aria-controls="navMenu" aria-expanded="false">
                     <span></span><span></span><span></span>
                 </button>
                 <ul class="nav-menu" id="navMenu">
-                    <li><a href="{{ url_for('admin_dashboard') }}">داشبورد</a></li>
-                    <li><a href="{{ url_for('admin_products') }}">محصولات</a></li>
-                    <li><a href="{{ url_for('admin_discounts') }}">تخفیف‌ها</a></li>
-                    <li><a href="{{ url_for('admin_coupons') }}">کدهای تخفیف</a></li>
-                    <li><a href="{{ url_for('admin_orders') }}">سفارشات</a></li>
-                    <li><a href="{{ url_for('admin_users') }}">کاربران</a></li>
-                    <li><a href="{{ url_for('admin_about') }}">درباره ما</a></li>
-                    <li><a href="{{ url_for('admin_footer') }}">فوتر</a></li>
-                    <li><a href="{{ url_for('home') }}" class="nav-account">مشاهده سایت</a></li>
-                    <li><a href="{{ url_for('admin_logout') }}" class="nav-logout">خروج</a></li>
+                    <li><a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>داشبورد</a></li>
+                    <li><a href="{{ url_for('admin.products') }}"><i class="bi bi-box-seam"></i>محصولات</a></li>
+                    <li><a href="{{ url_for('admin.discounts') }}"><i class="bi bi-tags"></i>تخفیف‌ها</a></li>
+                    <li><a href="{{ url_for('admin.coupons') }}"><i class="bi bi-ticket-perforated"></i>کدهای تخفیف</a></li>
+                    <li><a href="{{ url_for('admin.orders') }}"><i class="bi bi-receipt"></i>سفارشات</a></li>
+                    <li><a href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i>کاربران</a></li>
+                    <li><a href="{{ url_for('admin.about') }}"><i class="bi bi-file-text"></i>درباره ما</a></li>
+                    <li><a href="{{ url_for('admin.footer') }}"><i class="bi bi-layout-text-window-reverse"></i>فوتر</a></li>
+                    <li><a href="{{ url_for('main.home') }}" class="nav-account"><i class="bi bi-globe"></i>مشاهده سایت</a></li>
+                    <li><a href="{{ url_for('admin.logout') }}" class="nav-logout"><i class="bi bi-box-arrow-right"></i>خروج</a></li>
                 </ul>
             </div>
         </nav>
@@ -56,11 +40,11 @@
     <main class="main">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-            <div class="container flash-container" id="flashContainer">
+            <div class="container">
                 {% for cat, msg in messages %}
-                <div class="alert alert-{{ cat }}" data-flash data-type="{{ cat }}">
-                    {{ msg }}
-                    <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+                <div class="alert alert-{{ cat }}" role="status" data-flash data-type="{{ cat }}">
+                    <span class="alert-text">{{ msg }}</span>
+                    <button class="alert-close" type="button" aria-label="بستن"><i class="bi bi-x-lg"></i></button>
                 </div>
                 {% endfor %}
             </div>
@@ -73,16 +57,20 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-col footer-brand-col">
-                    <div class="footer-logo-row">
+                    <a class="footer-logo-row" href="{{ url_for('admin.dashboard') }}">
                         <span class="footer-logo"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></span>
                         <span class="footer-name">{{ footer.brand_name }}</span>
-                    </div>
+                    </a>
                     <p class="footer-tagline">پنل مدیریت فروشگاه</p>
                 </div>
                 <div class="footer-col footer-contact-col">
                     <h4 class="footer-col-title">پشتیبانی</h4>
-                    <a class="footer-contact-item" href="tel:{{ footer.phone }}">📞 {{ footer.phone | fa_digits }}</a>
-                    <a class="footer-contact-item" href="mailto:{{ footer.email }}">✉️ {{ footer.email }}</a>
+                    <a class="footer-contact-item" href="tel:{{ footer.phone }}">
+                        <i class="bi bi-telephone"></i><span>{{ footer.phone | fa_digits }}</span>
+                    </a>
+                    <a class="footer-contact-item" href="mailto:{{ footer.email }}">
+                        <i class="bi bi-envelope"></i><span>{{ footer.email }}</span>
+                    </a>
                 </div>
             </div>
             <div class="footer-bottom">
@@ -91,81 +79,8 @@
         </div>
     </footer>
 
-    <script>
-        (function(){
-            var menu = document.querySelector('.admin-nav .nav-menu');
-            if (menu) {
-                var path = window.location.pathname;
-                menu.querySelectorAll('a').forEach(function(a){
-                    var href = a.getAttribute('href');
-                    if (href === path || (href.length > 7 && path.indexOf(href) === 0)) {
-                        a.classList.add('is-current');
-                    }
-                });
-            }
-        })();
-
-        (function(){
-            var toggle = document.getElementById('navToggle');
-            var menu = document.getElementById('navMenu');
-            if (toggle && menu) {
-                toggle.addEventListener('click', function(){
-                    var open = !menu.classList.contains('active');
-                    menu.classList.toggle('active', open);
-                    toggle.classList.toggle('active', open);
-                });
-                menu.querySelectorAll('a').forEach(function(link){
-                    link.addEventListener('click', function(){
-                        menu.classList.remove('active');
-                        toggle.classList.remove('active');
-                    });
-                });
-            }
-        })();
-
-        (function(){
-            var picker = document.getElementById('statusPicker');
-            if (!picker) return;
-            var trigger = document.getElementById('statusTrigger');
-            var menu = document.getElementById('statusMenu');
-            var label = document.getElementById('statusLabel');
-            var value = document.getElementById('statusValue');
-            var icon = trigger.querySelector('.status-picker-icon');
-
-            function open() {
-                menu.hidden = false;
-                trigger.setAttribute('aria-expanded', 'true');
-            }
-            function close() {
-                menu.hidden = true;
-                trigger.setAttribute('aria-expanded', 'false');
-            }
-            trigger.addEventListener('click', function(e){
-                e.stopPropagation();
-                menu.hidden ? open() : close();
-            });
-            menu.querySelectorAll('.status-picker-option').forEach(function(opt){
-                opt.addEventListener('click', function(){
-                    menu.querySelectorAll('.status-picker-option').forEach(function(o){
-                        o.setAttribute('aria-selected', 'false');
-                    });
-                    opt.setAttribute('aria-selected', 'true');
-                    label.textContent = opt.dataset.label;
-                    value.value = opt.dataset.value;
-                    icon.textContent = opt.dataset.icon;
-                    icon.className = 'status-picker-icon status-icon--' + opt.dataset.value;
-                    close();
-                    trigger.focus();
-                });
-            });
-            document.addEventListener('click', function(e){
-                if (!picker.contains(e.target)) close();
-            });
-            document.addEventListener('keydown', function(e){
-                if (e.key === 'Escape' && !menu.hidden) { close(); trigger.focus(); }
-            });
-        })();
-    </script>
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

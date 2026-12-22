@@ -2,38 +2,71 @@
 {% block title %}صفحه اصلی - زعفران فلاحتی{% endblock %}
 {% block content %}
 <section class="hero">
-    <div class="container">
-        <h1>زعفران فلاحتی</h1>
-        <p>کیفیت برتر · مستقیم از خود کشاورز · ارسال به سراسر کشور</p>
-        <a href="#products" class="btn btn-primary btn-lg">مشاهده محصولات</a>
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <span class="hero-eyebrow"><i class="bi bi-flower1"></i> برداشت تازه از مزارع</span>
+            <h1>زعفران فلاحتی، <span>طلای سرخ</span> ایرانی</h1>
+            <p>کیفیت برتر · مستقیم از خود کشاورز · ارسال به سراسر کشور</p>
+            <div class="hero-actions">
+                <a href="#products" class="btn btn-light btn-lg">
+                    مشاهده محصولات <i class="bi bi-arrow-down-left"></i>
+                </a>
+                <a href="{{ url_for('main.about') }}" class="btn btn-hero-ghost btn-lg">درباره ما</a>
+            </div>
+            <ul class="hero-proof">
+                <li><i class="bi bi-patch-check"></i> تضمین اصالت</li>
+                <li><i class="bi bi-truck"></i> ارسال سراسری</li>
+                <li><i class="bi bi-headset"></i> پشتیبانی مستقیم</li>
+            </ul>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+            <div class="hero-seal">
+                <img src="{{ url_for('static', filename='images/icon.png') }}" alt="">
+                <span>درجه یک</span>
+            </div>
+            <div class="hero-thread hero-thread-a"></div>
+            <div class="hero-thread hero-thread-b"></div>
+        </div>
     </div>
 </section>
 
 <div class="container">
     <div class="features-strip">
         <div class="feature-card">
-            <div class="feature-icon">✓</div>
-            <h4>زعفران درجه یک</h4>
-            <p>برگ‌های سرخ فاخر</p>
+            <div class="feature-icon"><i class="bi bi-award"></i></div>
+            <div>
+                <h4>زعفران درجه یک</h4>
+                <p>برگ‌های سرخ فاخر و خوش‌رنگ</p>
+            </div>
         </div>
         <div class="feature-card">
-            <div class="feature-icon">🚚</div>
-            <h4>ارسال خوب</h4>
-            <p>به سراسر کشور</p>
+            <div class="feature-icon"><i class="bi bi-truck"></i></div>
+            <div>
+                <h4>ارسال مطمئن</h4>
+                <p>بسته‌بندی ایمن به سراسر کشور</p>
+            </div>
         </div>
         <div class="feature-card">
-            <div class="feature-icon">🛡</div>
-            <h4>بدون واسطه</h4>
-            <p>از خود کشاورز</p>
+            <div class="feature-icon"><i class="bi bi-hand-thumbs-up"></i></div>
+            <div>
+                <h4>بدون واسطه</h4>
+                <p>مستقیم از خود کشاورز</p>
+            </div>
         </div>
     </div>
 </div>
 
-<section class="products-section" id="products" style="padding:3rem 0;">
+<section class="products-section" id="products">
     <div class="container">
-        <h2 class="section-title">محصولات ما</h2>
-        <div class="product-search-box">
-            <input type="search" id="productSearch" value="{{ q }}" placeholder="جستجوی محصول (نام، کد، دسته یا توضیح)..." aria-label="جستجوی محصولات" class="product-search-input">
+        <div class="section-head">
+            <div>
+                <span class="section-eyebrow">فروشگاه</span>
+                <h2 class="section-title">محصولات ما</h2>
+            </div>
+            <div class="product-search-box">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="productSearch" value="{{ q }}" placeholder="جستجو در نام، کد، دسته یا توضیحات..." aria-label="جستجوی محصولات" class="product-search-input">
+            </div>
         </div>
         <div id="productSearchResults">
         {% include "_product_grid.html" %}
@@ -43,35 +76,38 @@
 {% endblock %}
 {% block extra_js %}
 <script>
-(function(){
+(function () {
     var input = document.getElementById('productSearch');
     var results = document.getElementById('productSearchResults');
     if (!input || !results) return;
-    var timer = null, seq = 0;
-    function loadResults(q){
-        var mySeq = ++seq;
-        var url = q ? ('/api/products?q=' + encodeURIComponent(q)) : '/api/products';
+    var timer = null;
+    var seq = 0;
+    function load(q) {
+        var current = ++seq;
+        var url = q ? '/api/products?q=' + encodeURIComponent(q) : '/api/products';
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', q ? '/?q=' + encodeURIComponent(q) : '/');
+        }
         fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(function(r){
-            if (!r.ok) throw new Error('http');
-            return r.text();
-        })
-        .then(function(t){
-            if (mySeq !== seq) return;
-            var box = document.createElement('div');
-            box.innerHTML = t;
-            results.innerHTML = box.firstElementChild.getAttribute('data-html') || '';
-        })
-        .catch(function(){
-            if (mySeq !== seq) return;
-            location.href = q ? ('/?q=' + encodeURIComponent(q)) : '/';
-        });
+            .then(function (response) {
+                if (!response.ok) throw new Error('http');
+                return response.text();
+            })
+            .then(function (html) {
+                if (current !== seq) return;
+                var box = document.createElement('div');
+                box.innerHTML = html;
+                results.innerHTML = box.firstElementChild.getAttribute('data-html') || '';
+            })
+            .catch(function () {
+                if (current !== seq) return;
+                location.href = q ? '/?q=' + encodeURIComponent(q) : '/';
+            });
     }
-    input.addEventListener('input', function(){
+    input.addEventListener('input', function () {
         clearTimeout(timer);
         var q = input.value.trim();
-        var delay = q.length < 2 ? 120 : 150;
-        timer = setTimeout(function(){ loadResults(q); }, delay);
+        timer = setTimeout(function () { load(q); }, q.length < 2 ? 120 : 180);
     });
 })();
 </script>

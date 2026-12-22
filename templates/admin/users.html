@@ -2,33 +2,56 @@
 {% block title %}مدیریت کاربران - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <h1 class="page-title">مدیریت کاربران</h1>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">مدیریت</span>
+            <h1 class="page-title">کاربران</h1>
+        </div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-speedometer2"></i>داشبورد
+        </a>
+    </div>
+
     {% if users %}
+    <p class="search-meta">مجموع <strong>{{ users | length | fa_num }}</strong> کاربر ثبت‌نام کرده‌اند.</p>
     <div class="table-wrap">
-    <table class="data-table">
-        <thead><tr><th>کد</th><th>نام کاربری</th><th>نام</th><th>تلفن</th><th>تاریخ عضویت</th><th>عملیات</th></tr></thead>
-        <tbody>
-        {% for u in users %}
+        <table class="data-table">
+            <thead><tr><th>کاربر</th><th>تلفن</th><th>آدرس</th><th>تاریخ عضویت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            {% for u in users %}
             <tr>
-                <td>#{{ u.id | fa_digits }}</td>
-                <td>{{ u.username }}</td>
-                <td>{{ u.full_name or '-' }}</td>
-                <td dir="ltr">{{ u.phone | fa_digits if u.phone else '-' }}</td>
-                <td>{{ u.created_at | fa_date }}</td>
                 <td>
-                    <form method="POST" action="{{ url_for('admin_user_delete', uid=u.id) }}"
-                          class="inline-form" onsubmit="return confirm('با حذف این کاربر، اطلاعات او از بین می‌رود. مطمئن هستید؟');">
+                    <span class="user-cell">
+                        <span class="user-avatar">{{ (u.full_name or u.username)[:1] | upper }}</span>
+                        <span>
+                            <strong>{{ u.full_name or 'بدون نام' }}</strong>
+                            <small dir="ltr">@{{ u.username }}</small>
+                        </span>
+                    </span>
+                </td>
+                <td dir="ltr">{{ u.phone | fa_digits if u.phone else '-' }}</td>
+                <td>{{ (u.address | truncate(40, True, '…')) if u.address else '-' }}</td>
+                <td>{{ u.created_at | fa_date }}</td>
+                <td class="actions">
+                    <form method="POST" action="{{ url_for('admin.user_delete', uid=u.id) }}"
+                          class="inline-form" data-confirm="با حذف این کاربر، اطلاعات او از بین می‌رود و سفارش‌هایش بدون کاربر می‌مانند. مطمئن هستید؟">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm btn-danger">حذف</button>
+                        <button type="submit" class="btn btn-sm btn-danger">
+                            <i class="bi bi-trash3"></i>حذف
+                        </button>
                     </form>
                 </td>
             </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
     {% else %}
-        <p>کاربری ثبت‌نام نکرده است</p>
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+        <h3>هنوز کاربری ثبت‌نام نکرده است</h3>
+        <p>کاربران پس از ثبت‌نام در فروشگاه در این بخش نمایش داده می‌شوند.</p>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

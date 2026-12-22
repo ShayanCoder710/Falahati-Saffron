@@ -2,7 +2,15 @@
 {% block title %}سبد خرید - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <h1 class="page-title">سبد خرید</h1>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">سفارش</span>
+            <h1 class="page-title">سبد خرید</h1>
+        </div>
+        <a href="{{ url_for('main.home') }}#products" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-right"></i>ادامه خرید
+        </a>
+    </div>
     <div class="cart-layout{% if not items %} cart-layout--empty{% endif %}{% if my_orders %} has-orders{% endif %}">
         <div class="cart-main">
             <div class="cart-items" id="cartItems"{% if not items %} style="display:none"{% endif %}>
@@ -12,11 +20,11 @@
                         {% if item.product.image %}
                             <img src="{{ url_for('static', filename='images/' + item.product.image) }}" alt="{{ item.product.name }}">
                         {% else %}
-                            <div class="placeholder"><img src="{{ url_for('static', filename='images/icon.png') }}" alt="" style="width:100%;height:100%;object-fit:contain;padding:10px;"></div>
+                            <div class="placeholder"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></div>
                         {% endif %}
                     </div>
                     <div class="cart-item-info">
-                        <h3>{{ item.product.name }}</h3>
+                        <h3><a href="{{ url_for('main.product_detail', pid=item.product.id) }}">{{ item.product.name }}</a></h3>
                         {% if item.winner_percent %}
                         <p class="price price--discounted">
                             <span class="price-old">{{ item.product.price | fa_num }}</span>
@@ -28,43 +36,43 @@
                         {% endif %}
                     </div>
                     <div class="cart-item-quantity">
-                        <form method="POST" action="{{ url_for('cart_update', pid=item.product.id) }}" class="qty-form">
+                        <form method="POST" action="{{ url_for('main.cart_update', pid=item.product.id) }}" class="qty-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_qty }}" class="qty-auto" data-pid="{{ item.product.id }}" data-price="{{ item.unit_price }}">
+                            <label class="sr-only" for="qty-{{ item.product.id }}">تعداد</label>
+                            <input type="number" id="qty-{{ item.product.id }}" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_qty }}" class="qty-auto" data-pid="{{ item.product.id }}" data-price="{{ item.unit_price }}" inputmode="numeric">
                         </form>
                         {% if item.max_qty <= 10 %}<small class="qty-note">حداکثر {{ item.max_qty | fa_num }} عدد</small>{% endif %}
                     </div>
                     <div class="cart-item-total">{{ (item.unit_price * item.quantity) | fa_num }} تومان</div>
-                    <form method="POST" action="{{ url_for('cart_remove', pid=item.product.id) }}">
+                    <form method="POST" action="{{ url_for('main.cart_remove', pid=item.product.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn-remove" title="حذف">×</button>
+                        <button type="submit" class="btn-remove" title="حذف" aria-label="حذف {{ item.product.name }}">
+                            <i class="bi bi-trash3"></i>
+                        </button>
                     </form>
                 </div>
                 {% endfor %}
             </div>
-            <div class="empty-cart" id="emptyCart" data-has-orders="{{ '1' if my_orders else '0' }}"{% if items or my_orders %} style="display:none"{% endif %}>
-                <div class="empty-cart-icon">🛒</div>
+            <div class="empty-state" id="emptyCart" data-has-orders="{{ '1' if my_orders else '0' }}"{% if items or my_orders %} style="display:none"{% endif %}>
+                <div class="empty-state-icon"><i class="bi bi-bag-x"></i></div>
                 <h3>سبد خرید شما خالی است</h3>
-                <p class="empty-cart-sub">هنوز محصولی به سبد اضافه نکرده‌اید</p>
-                <a href="{{ url_for('home') }}" class="btn btn-primary">مشاهده محصولات</a>
+                <p>هنوز محصولی به سبد اضافه نکرده‌اید. از میان محصولات ما انتخاب کنید.</p>
+                <a href="{{ url_for('main.home') }}#products" class="btn btn-primary">
+                    <i class="bi bi-grid"></i>مشاهده محصولات
+                </a>
             </div>
 
             {% if my_orders %}
             <div class="my-orders">
                 <div class="my-orders-header">
-                    <h2>سفارشات من</h2>
+                    <h2><i class="bi bi-receipt"></i> سفارشات من</h2>
                     <span class="my-orders-count">{{ my_orders | length | fa_num }} سفارش</span>
                 </div>
                 <div class="my-orders-list">
                     {% for o in my_orders %}
-                    <a class="order-row status-{{ o.status }}{% if o.status == 'cancelled' %} is-cancelled{% endif %}" href="{{ url_for('order_success', oid=o.id) }}">
+                    <a class="order-row status-{{ o.status }}{% if o.status == 'cancelled' %} is-cancelled{% endif %}" href="{{ url_for('main.order_success', oid=o.id) }}">
                         <span class="order-row-icon order-row-icon--{{ o.status }}">
-                            {% if o.status == 'paid' %}✓
-                            {% elif o.status == 'shipped' %}📦
-                            {% elif o.status == 'completed' %}🏁
-                            {% elif o.status == 'pending' %}⏳
-                            {% else %}✕
-                            {% endif %}
+                            <i class="bi {{ status_icons.get(o.status, 'bi-circle') }}"></i>
                         </span>
                         <span class="order-row-body">
                             <span class="order-row-top">
@@ -79,7 +87,9 @@
                                 <span class="order-row-price-label">مبلغ کل</span>
                                 <span class="order-row-price-value">{{ o.total | fa_num }}<span class="order-row-price-unit">تومان</span></span>
                             </span>
-                            <span class="order-row-action{% if o.status == 'pending' %} order-row-action--pay{% endif %}">{% if o.status == 'pending' %}پرداخت{% else %}جزئیات{% endif %}</span>
+                            <span class="order-row-action{% if o.status == 'pending' %} order-row-action--pay{% endif %}">
+                                {% if o.status == 'pending' %}پرداخت{% else %}جزئیات{% endif %}
+                            </span>
                         </span>
                     </a>
                     {% endfor %}
@@ -98,132 +108,155 @@
             {% endif %}
         </div>
 
-        <div class="cart-summary" id="cartSummary"{% if not items %} style="display:none"{% endif %}>
+        <aside class="cart-summary" id="cartSummary"{% if not items %} style="display:none"{% endif %}>
             <h2>جمع کل</h2>
             <p class="total-price" id="cartTotal">{{ total | fa_num }} تومان</p>
-            <form method="POST" action="{{ url_for('coupon_apply') }}" class="coupon-form">
+            <form method="POST" action="{{ url_for('main.coupon_apply') }}" class="coupon-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="next" value="{{ url_for('cart') }}">
+                <input type="hidden" name="next" value="{{ url_for('main.cart') }}">
                 {% if active_coupon %}
                 <div class="coupon-applied">
-                    <span>کد تخفیف {{ active_coupon.code }} ({{ active_coupon.percent | fa_num }}٪)</span>
+                    <i class="bi bi-ticket-perforated"></i>
+                    <span>کد تخفیف {{ active_coupon.code }} ({{ active_coupon.percent | fa_num }}٪) اعمال شد</span>
                 </div>
                 {% endif %}
                 <div class="coupon-row">
-                    <input type="text" name="code" placeholder="کد تخفیف خود را وارد کنید" dir="ltr" {% if active_coupon %}value="{{ active_coupon.code }}"{% endif %}>
+                    <input type="text" name="code" placeholder="کد تخفیف" aria-label="کد تخفیف" dir="ltr" {% if active_coupon %}value="{{ active_coupon.code }}"{% endif %}>
                     {% if active_coupon %}
-                    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('coupon_remove') }}">حذف</button>
-                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
-                    {% else %}
-                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
+                    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('main.coupon_remove') }}">حذف</button>
                     {% endif %}
+                    <button type="submit" class="btn btn-primary btn-sm">اعمال</button>
                 </div>
             </form>
-            <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-block">ادامه خرید</a>
-            <a href="{{ url_for('home') }}" class="btn btn-secondary btn-block">بازگشت</a>
-        </div>
+            <a href="{{ url_for('main.checkout') }}" class="btn btn-primary btn-block">
+                <i class="bi bi-credit-card"></i>ادامه خرید و پرداخت
+            </a>
+            <a href="{{ url_for('main.home') }}#products" class="btn btn-secondary btn-block">بازگشت به فروشگاه</a>
+        </aside>
     </div>
 </div>
 {% endblock %}
 {% block extra_js %}
 <script>
-(function(){
+(function () {
     var items = document.getElementById('cartItems');
     var empty = document.getElementById('emptyCart');
     var summary = document.getElementById('cartSummary');
     var totalEl = document.getElementById('cartTotal');
     if (!items || !totalEl) return;
 
-    var P = {'0':'۰','1':'۱','2':'۲','3':'۳','4':'۴','5':'۵','6':'۶','7':'۷','8':'۸','9':'۹'};
-    function faNum(n){
-        var s = Number(n || 0).toLocaleString('en-US', {maximumFractionDigits:0}).replace(/,/g, '٬');
-        return s.replace(/[0-9]/g, function(d){ return P[d]; });
+    var PERSIAN = '۰۱۲۳۴۵۶۷۸۹';
+    function faNum(n) {
+        var s = Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }).replace(/,/g, '٬');
+        return s.replace(/\d/g, function (d) { return PERSIAN[Number(d)]; });
     }
     var hasOrders = empty.getAttribute('data-has-orders') === '1';
-    function syncEmpty(){
+    function syncEmpty() {
         var has = items.querySelectorAll('.cart-item').length > 0;
         items.style.display = has ? '' : 'none';
         empty.style.display = (has || hasOrders) ? 'none' : '';
         summary.style.display = has ? '' : 'none';
-        document.querySelector('.cart-layout').classList.toggle('cart-layout--empty', !has);
+        var layout = document.querySelector('.cart-layout');
+        if (layout) layout.classList.toggle('cart-layout--empty', !has);
     }
 
     var navBadge = document.querySelector('.nav-badge');
-    function syncBadge(count){
+    var navCart = document.querySelector('.nav-cart');
+    function syncBadge(count) {
+        if (!navCart) return;
+        if (!navBadge && count > 0) {
+            navBadge = document.createElement('span');
+            navBadge.className = 'nav-badge';
+            navCart.appendChild(navBadge);
+        }
         if (!navBadge) return;
         if (count > 0) navBadge.textContent = faNum(count);
         else navBadge.remove();
     }
 
+    function parseResponse(text) {
+        var box = document.createElement('div');
+        box.innerHTML = text;
+        return box.firstElementChild;
+    }
+
     var pending = new Map();
-    items.querySelectorAll('.qty-auto').forEach(function(input){
-        input.addEventListener('input', function(){
+    items.querySelectorAll('.qty-auto').forEach(function (input) {
+        input.addEventListener('input', function () {
             var pid = input.getAttribute('data-pid');
             var form = input.closest('form');
             var row = form.closest('.cart-item');
             clearTimeout(pending.get(pid));
-            pending.set(pid, setTimeout(function(){
-                fetch(form.action, {method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:new FormData(form)})
-                .then(function(r){ return r.text(); })
-                .then(function(t){
-                    var box = document.createElement('div');
-                    box.innerHTML = t;
-                    var d = box.firstElementChild;
-                    var removed = d.getAttribute('data-removed') === 'True';
-                    var quantity = Number(d.getAttribute('data-quantity'));
-                    var unitPrice = Number(d.getAttribute('data-unit-price'));
-                    var percent = Number(d.getAttribute('data-percent'));
-                    var total = Number(d.getAttribute('data-total'));
-                    var count = Number(d.getAttribute('data-count'));
-                    if (removed) {
-                        row.remove();
-                    } else {
-                        input.value = quantity;
-                        row.querySelector('.cart-item-total').textContent = faNum(unitPrice * quantity) + ' تومان';
-                        input.setAttribute('data-price', unitPrice);
-                        var priceEl = row.querySelector('.price');
-                        var badge = row.querySelector('.price-badge');
-                        if (percent) {
-                            if (badge) badge.textContent = faNum(percent) + '٪ تخفیف';
-                            else {
-                                var wrap = document.createElement('p');
-                                wrap.className = 'price price--discounted';
-                                wrap.innerHTML = '<span class="price-old"></span><span class="price-new"></span><span class="price-badge"></span>';
-                                priceEl.parentNode.replaceChild(wrap, priceEl);
-                                priceEl = wrap;
-                                badge = wrap.querySelector('.price-badge');
-                                badge.textContent = faNum(percent) + '٪ تخفیف';
-                            }
-                            priceEl.querySelector('.price-old').textContent = faNum(parseFloat(row.getAttribute('data-base-price')) || 0);
-                            priceEl.querySelector('.price-new').textContent = faNum(unitPrice);
-                        } else if (badge) {
-                            priceEl.textContent = faNum(unitPrice) + ' تومان';
-                        }
-                    }
-                    totalEl.textContent = faNum(total) + ' تومان';
-                    syncBadge(count);
-                    syncEmpty();
+            pending.set(pid, setTimeout(function () {
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: new FormData(form)
                 })
-                .catch(function(){ form.submit(); });
+                    .then(function (r) { return r.text(); })
+                    .then(function (t) {
+                        var d = parseResponse(t);
+                        if (!d) return;
+                        var removed = d.getAttribute('data-removed') === 'True';
+                        var quantity = Number(d.getAttribute('data-quantity'));
+                        var unitPrice = Number(d.getAttribute('data-unit-price'));
+                        var percent = Number(d.getAttribute('data-percent'));
+                        var total = Number(d.getAttribute('data-total'));
+                        var count = Number(d.getAttribute('data-count'));
+                        if (removed) {
+                            row.remove();
+                        } else {
+                            input.value = quantity;
+                            row.querySelector('.cart-item-total').textContent = faNum(unitPrice * quantity) + ' تومان';
+                            input.setAttribute('data-price', unitPrice);
+                            var priceEl = row.querySelector('.price');
+                            var badge = row.querySelector('.price-badge');
+                            if (percent) {
+                                if (!badge) {
+                                    var wrap = document.createElement('p');
+                                    wrap.className = 'price price--discounted';
+                                    wrap.innerHTML = '<span class="price-old"></span><span class="price-new"></span><span class="price-badge"></span>';
+                                    priceEl.replaceWith(wrap);
+                                    priceEl = wrap;
+                                    badge = wrap.querySelector('.price-badge');
+                                }
+                                badge.textContent = faNum(percent) + '٪ تخفیف';
+                                priceEl.querySelector('.price-old').textContent = faNum(parseFloat(row.getAttribute('data-base-price')) || 0);
+                                priceEl.querySelector('.price-new').textContent = faNum(unitPrice);
+                            } else if (priceEl) {
+                                priceEl.textContent = faNum(unitPrice) + ' تومان';
+                            }
+                        }
+                        totalEl.textContent = faNum(total) + ' تومان';
+                        syncBadge(count);
+                        syncEmpty();
+                    })
+                    .catch(function () { form.submit(); });
             }, 500));
         });
     });
 
-    items.querySelectorAll('.cart-item form:not(.qty-form)').forEach(function(form){
-        form.addEventListener('submit', function(e){
-            e.preventDefault();
-            fetch(form.action, {method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:new FormData(form)})
-            .then(function(r){ return r.text(); })
-            .then(function(t){
-                var box = document.createElement('div');
-                box.innerHTML = t;
-                var d = box.firstElementChild;
-                form.closest('.cart-item').remove();
-                totalEl.textContent = faNum(Number(d.getAttribute('data-total'))) + ' تومان';
-                syncBadge(Number(d.getAttribute('data-count')));
-                syncEmpty();
+    items.querySelectorAll('.cart-item form:not(.qty-form)').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form)
             })
-            .catch(function(){ location.reload(); });
+                .then(function (r) { return r.text(); })
+                .then(function (t) {
+                    var d = parseResponse(t);
+                    if (!d) {
+                        location.reload();
+                        return;
+                    }
+                    form.closest('.cart-item').remove();
+                    totalEl.textContent = faNum(Number(d.getAttribute('data-total'))) + ' تومان';
+                    syncBadge(Number(d.getAttribute('data-count')));
+                    syncEmpty();
+                })
+                .catch(function () { location.reload(); });
         });
     });
 })();

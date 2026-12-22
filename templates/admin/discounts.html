@@ -2,78 +2,93 @@
 {% block title %}مدیریت تخفیف‌ها - زعفران فلاحتی{% endblock %}
 {% block content %}
 <div class="container">
-    <div class="about-admin-wrap">
-        <div class="about-admin-hero">
-            <div class="about-admin-hero-icon"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></div>
-            <h1>مدیریت تخفیف‌های سراسری</h1>
-            <p>تخفیف‌های ثبت‌شده در این بخش روی همه محصولات فروشگاه اعمال می‌شوند</p>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">مدیریت فروش</span>
+            <h1 class="page-title">تخفیف‌های سراسری</h1>
         </div>
-        <div class="about-admin-card">
-            <div class="about-admin-card-head">
-                <h3>تخفیف سراسری فعال</h3>
-                <p>فقط یک تخفیف سراسری در هر لحظه فعال است. در صورت همپوشانی با تخفیف محصول یا کد تخفیف، بیشترین درصد اعمال می‌شود</p>
-            </div>
-            {% if global_discounts %}
-            <div class="discount-list">
-                {% for d in global_discounts %}
-                <div class="discount-row">
-                    <div class="discount-info">
-                        {% if d.title %}<span class="discount-title">{{ d.title }}</span>{% endif %}
-                        <span class="discount-percent">{{ d.percent | fa_num }}٪</span>
-                        <span class="discount-range">
-                            {% if d.max_quantity %}از {{ d.min_quantity | fa_num }} تا {{ d.max_quantity | fa_num }} عدد{% else %}از {{ d.min_quantity | fa_num }} عدد به بالا{% endif %}
-                        </span>
-                        {% if d.max_items %}
-                        <span class="discount-range">روی {{ d.max_items | fa_num }} کالای اول سبد هر کاربر</span>
-                        {% else %}
-                        <span class="discount-range">روی همه محصولات</span>
-                        {% endif %}
-                    </div>
-                    <form method="POST" action="{{ url_for('admin_global_discount_delete', did=d.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-danger btn-sm">حذف</button>
-                    </form>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-speedometer2"></i>داشبورد
+        </a>
+    </div>
+
+    <div class="dashboard-section">
+        <div class="section-head-row">
+            <h2><i class="bi bi-broadcast"></i>تخفیف سراسری فعال</h2>
+        </div>
+        <p class="field-hint" style="margin: 0 0 1rem;">
+            فقط یک تخفیف سراسری در هر لحظه فعال است. در صورت همپوشانی با تخفیف محصول یا کد تخفیف، بیشترین درصد اعمال می‌شود.
+        </p>
+        {% if global_discounts %}
+        <div class="discount-list">
+            {% for d in global_discounts %}
+            <div class="discount-row">
+                <div class="discount-info">
+                    <span class="discount-percent">{{ d.percent | fa_num }}٪</span>
+                    {% if d.title %}<span class="discount-title">{{ d.title }}</span>{% endif %}
+                    <span class="discount-range">
+                        {% if d.max_quantity %}از {{ d.min_quantity | fa_num }} تا {{ d.max_quantity | fa_num }} عدد{% else %}از {{ d.min_quantity | fa_num }} عدد به بالا{% endif %}
+                    </span>
+                    {% if d.max_items %}
+                    <span class="discount-range">روی {{ d.max_items | fa_num }} کالای اول سبد هر کاربر</span>
+                    {% else %}
+                    <span class="discount-range">روی همه محصولات</span>
+                    {% endif %}
                 </div>
-                {% endfor %}
+                <form method="POST" action="{{ url_for('admin.global_discount_delete', did=d.id) }}"
+                      data-confirm="تخفیف سراسری «{{ d.title or (d.percent ~ '٪') }}» حذف شود؟">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash3"></i>حذف
+                    </button>
+                </form>
             </div>
-            {% else %}
-            <p class="no-discounts">تخفیف سراسری ثبت نشده است.</p>
-            {% endif %}
-            <form method="POST" action="{{ url_for('admin_global_discount_add') }}" class="discount-add-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="discount-fields">
-                    <div class="form-group">
-                        <label for="d_title">عنوان (دلیل تخفیف)</label>
-                        <input type="text" id="d_title" name="title" maxlength="200" placeholder="مثلاً جشنواره تابستونه">
-                    </div>
-                    <div class="form-group">
-                        <label for="min_quantity">حداقل تعداد هر محصول</label>
-                        <input type="number" id="min_quantity" name="min_quantity" min="1" placeholder="مثلاً ۲">
-                    </div>
-                    <div class="form-group">
-                        <label for="max_quantity">حداکثر تعداد هر محصول (خالی = نامحدود)</label>
-                        <input type="number" id="max_quantity" name="max_quantity" min="1" placeholder="خالی بگذارید">
-                    </div>
-                    <div class="form-group">
-                        <label for="max_items">حداکثر کالای تخفیف‌خورده (خالی = همه)</label>
-                        <input type="number" id="max_items" name="max_items" min="1" placeholder="مثلاً ۴">
-                    </div>
-                    <div class="form-group">
-                        <label for="percent">درصد تخفیف (۱ تا ۹۰)</label>
-                        <input type="number" id="percent" name="percent" min="1" max="90" placeholder="مثلاً ۱۰">
-                    </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="no-discounts">تخفیف سراسری فعالی ثبت نشده است.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin.global_discount_add') }}" class="discount-add-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="section-head-row">
+                <h3><i class="bi bi-plus-circle"></i>{% if global_discounts %}تعریف تخفیف جدید{% else %}افزودن تخفیف سراسری{% endif %}</h3>
+            </div>
+            <div class="discount-fields">
+                <div class="form-group">
+                    <label for="d_title">عنوان (دلیل تخفیف)</label>
+                    <input type="text" id="d_title" name="title" maxlength="200" placeholder="مثلاً جشنواره تابستانه">
                 </div>
+                <div class="form-group">
+                    <label for="min_quantity">حداقل تعداد هر محصول</label>
+                    <input type="number" id="min_quantity" name="min_quantity" min="1" placeholder="مثلاً ۲">
+                </div>
+                <div class="form-group">
+                    <label for="max_quantity">حداکثر تعداد هر محصول (خالی = نامحدود)</label>
+                    <input type="number" id="max_quantity" name="max_quantity" min="1" placeholder="خالی بگذارید">
+                </div>
+                <div class="form-group">
+                    <label for="max_items">حداکثر کالای تخفیف‌خورده (خالی = همه)</label>
+                    <input type="number" id="max_items" name="max_items" min="1" placeholder="مثلاً ۴">
+                </div>
+                <div class="form-group">
+                    <label for="percent">درصد تخفیف (۱ تا ۹۰)</label>
+                    <input type="number" id="percent" name="percent" min="1" max="90" placeholder="مثلاً ۱۰">
+                </div>
+            </div>
+            <div class="form-actions">
                 {% if global_discounts %}
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-secondary" name="replace" value="ask">جایگزینی تخفیف فعال</button>
-                </div>
+                <button type="submit" class="btn btn-primary" name="replace" value="yes"
+                        data-confirm="تخفیف سراسری فعلی حذف و این تخفیف جایگزین شود؟">
+                    <i class="bi bi-arrow-repeat"></i>جایگزینی تخفیف فعال
+                </button>
                 {% else %}
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">افزودن تخفیف سراسری</button>
-                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i>افزودن تخفیف سراسری
+                </button>
                 {% endif %}
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}

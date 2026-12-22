@@ -1,38 +1,52 @@
 {% extends "admin/base_admin.html" %}
 {% block title %}{% if product %}ویرایش محصول{% else %}افزودن محصول{% endif %} - زعفران فلاحتی{% endblock %}
 {% block content %}
+{% set form = form if form is defined else none %}
 <div class="container">
-    <h1 class="page-title">{% if product %}ویرایش محصول{% else %}افزودن محصول{% endif %}</h1>
+    <div class="page-header">
+        <div>
+            <span class="section-eyebrow">مدیریت محصولات</span>
+            <h1 class="page-title">{% if product %}ویرایش محصول{% else %}افزودن محصول{% endif %}</h1>
+        </div>
+        <a href="{{ url_for('admin.products') }}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-right"></i>بازگشت به محصولات
+        </a>
+    </div>
+
     <form method="POST" enctype="multipart/form-data" class="form-container">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="form-group">
-            <label for="code">کد محصول</label>
-            <input type="text" id="code" name="code" value="{{ product.code if product else '' }}" placeholder="مثلاً SA-001">
-        </div>
-        <div class="form-group">
-            <label for="name">نام محصول</label>
-            <input type="text" id="name" name="name" value="{{ product.name if product else '' }}" placeholder="نام محصول را وارد کنید" required>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="name">نام محصول</label>
+                <input type="text" id="name" name="name" value="{{ form.get('name', '') if form else (product.name if product else '') }}" placeholder="نام محصول را وارد کنید" required>
+            </div>
+            <div class="form-group">
+                <label for="code">کد محصول</label>
+                <input type="text" id="code" name="code" value="{{ form.get('code', '') if form else (product.code if product and product.code else '') }}" placeholder="مثلاً SA-001" dir="ltr">
+            </div>
         </div>
         <div class="form-group">
             <label for="description">توضیحات</label>
-            <textarea id="description" name="description" rows="4" placeholder="توضیحات محصول">{{ product.description if product else '' }}</textarea>
+            <textarea id="description" name="description" rows="4" placeholder="توضیحات محصول">{{ form.get('description', '') if form else (product.description if product and product.description else '') }}</textarea>
         </div>
-        <div class="form-group">
-            <label for="price">قیمت (تومان)</label>
-            <input type="number" id="price" name="price" step="0.01" value="{{ product.price if product else '' }}" placeholder="مثلاً 500000" required>
-        </div>
-        <div class="form-group">
-            <label for="stock">موجودی</label>
-            <input type="number" id="stock" name="stock" value="{{ product.stock if product else 0 }}" min="0">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="price">قیمت (تومان)</label>
+                <input type="number" id="price" name="price" step="0.01" value="{{ form.get('price', '') if form else (product.price if product else '') }}" placeholder="مثلاً 500000" required>
+            </div>
+            <div class="form-group">
+                <label for="stock">موجودی</label>
+                <input type="number" id="stock" name="stock" value="{{ form.get('stock', '') if form else (product.stock if product else 0) }}" min="0">
+            </div>
         </div>
         <div class="form-group">
             <label for="category">دسته‌بندی</label>
-            <input type="text" id="category" name="category" value="{{ product.category if product else '' }}" placeholder="دسته محصول">
+            <input type="text" id="category" name="category" value="{{ form.get('category', '') if form else (product.category if product and product.category else '') }}" placeholder="مثلاً زعفران نگین">
         </div>
         <div class="form-group">
             <label for="image">عکس محصول</label>
-            <div class="image-upload">
-                <div class="image-upload-preview" id="imagePreview">
+            <div class="image-upload" data-image-upload data-max-mb="5">
+                <div class="image-upload-preview" data-image-preview>
                     {% if product and product.image %}
                         <img src="{{ url_for('static', filename='images/' + product.image) }}" alt="">
                     {% else %}
@@ -41,22 +55,27 @@
                 </div>
                 <div class="image-upload-body">
                     <div class="image-upload-row">
-                        <button type="button" class="image-upload-btn" id="imagePick">انتخاب عکس محصول</button>
-                        <span class="image-upload-file" id="imageName">فایلی انتخاب نشده است</span>
+                        <button type="button" class="image-upload-btn" data-image-pick>انتخاب عکس محصول</button>
+                        <span class="image-upload-file" data-image-name>فایلی انتخاب نشده است</span>
                     </div>
-                    <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp,image/gif">
-                    <small class="image-upload-note">فرمت‌های مجاز: PNG، JPG، WEBP، GIF — حداکثر ۵ مگابایت</small>
+                    <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp,image/gif" data-image-input>
+                    <small class="image-upload-note" data-image-note>فرمت‌های مجاز: PNG، JPG، WEBP، GIF — حداکثر ۵ مگابایت</small>
                 </div>
             </div>
         </div>
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{% if product %}به‌روزرسانی{% else %}افزودن محصول{% endif %}</button>
-            <a href="{{ url_for('admin_products') }}" class="btn btn-secondary">انصراف</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2"></i>{% if product %}به‌روزرسانی{% else %}افزودن محصول{% endif %}
+            </button>
+            <a href="{{ url_for('admin.products') }}" class="btn btn-secondary">انصراف</a>
         </div>
     </form>
+
     {% if product %}
-    <div class="dashboard-section discount-section">
-        <h3>تخفیف‌های این محصول</h3>
+    <div class="form-container discount-section" style="max-width: 860px;">
+        <div class="section-head-row">
+            <h3><i class="bi bi-tags"></i>تخفیف‌های این محصول</h3>
+        </div>
         {% if product.discounts %}
         <div class="discount-list">
             {% for d in product.discounts %}
@@ -70,9 +89,12 @@
                         {{ (product.price | float * (100 - d.percent) / 100) | fa_num }} تومان
                     </span>
                 </div>
-                <form method="POST" action="{{ url_for('admin_discount_delete', pid=product.id, did=d.id) }}">
+                <form method="POST" action="{{ url_for('admin.discount_delete', pid=product.id, did=d.id) }}"
+                      data-confirm="این تخفیف حذف شود؟">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash3"></i>حذف
+                    </button>
                 </form>
             </div>
             {% endfor %}
@@ -80,9 +102,10 @@
         {% else %}
         <p class="no-discounts">برای این محصول تخفیفی ثبت نشده است.</p>
         {% endif %}
+
         {% if global_discounts %}
         <div class="discount-section global-note">
-            <h3>تخفیف‌های سراسری (روی همه محصولات)</h3>
+            <h3><i class="bi bi-broadcast"></i> تخفیف‌های سراسری (روی همه محصولات)</h3>
             <div class="discount-list">
                 {% for d in global_discounts %}
                 <div class="discount-row">
@@ -92,13 +115,14 @@
                             {% if d.max_quantity %}از {{ d.min_quantity | fa_num }} تا {{ d.max_quantity | fa_num }} عدد{% else %}از {{ d.min_quantity | fa_num }} عدد به بالا{% endif %}
                         </span>
                     </div>
-                    <a href="{{ url_for('admin_discounts') }}" class="btn btn-ghost btn-sm">مدیریت</a>
+                    <a href="{{ url_for('admin.discounts') }}" class="btn btn-ghost btn-sm">مدیریت</a>
                 </div>
                 {% endfor %}
             </div>
         </div>
         {% endif %}
-        <form method="POST" action="{{ url_for('admin_discount_add', pid=product.id) }}" class="discount-add-form">
+
+        <form method="POST" action="{{ url_for('admin.discount_add', pid=product.id) }}" class="discount-add-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="discount-fields">
                 <div class="form-group">
@@ -114,51 +138,11 @@
                     <input type="number" id="d_pct" name="percent" min="1" max="90" placeholder="۱۰">
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary">افزودن تخفیف</button>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>افزودن تخفیف
+            </button>
         </form>
     </div>
     {% endif %}
 </div>
-<script>
-(function(){
-    var input = document.getElementById('image');
-    var preview = document.getElementById('imagePreview');
-    var note = document.querySelector('.image-upload-note');
-    var pick = document.getElementById('imagePick');
-    var nameEl = document.getElementById('imageName');
-    var faNum = function(n){ return n.toString().replace(/\d/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'[d]; }); };
-
-    pick.addEventListener('click', function(){ input.click(); });
-
-    input.addEventListener('change', function(){
-        var file = input.files && input.files[0];
-        if (!file) {
-            preview.innerHTML = '<span class="image-upload-hint">پیش‌نمایش</span>';
-            nameEl.textContent = 'فایلی انتخاب نشده است';
-            nameEl.classList.remove('has-file');
-            pick.textContent = 'انتخاب عکس محصول';
-            return;
-        }
-        var mb = file.size / 1048576;
-        if (mb > 5) {
-            alert('حجم فایل بیشتر از ۵ مگابایت است.');
-            input.value = '';
-            return;
-        }
-        var reader = new FileReader();
-        reader.onload = function(e){
-            preview.innerHTML = '';
-            var img = document.createElement('img');
-            img.src = e.target.result;
-            img.alt = '';
-            preview.appendChild(img);
-        };
-        reader.readAsDataURL(file);
-        nameEl.textContent = file.name;
-        nameEl.classList.add('has-file');
-        pick.textContent = 'تغییر عکس';
-        note.textContent = 'حجم فایل: ' + faNum(mb.toFixed(1)) + ' مگابایت';
-    });
-})();
-</script>
 {% endblock %}

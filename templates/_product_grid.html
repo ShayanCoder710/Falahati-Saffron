@@ -4,49 +4,62 @@
 {% if products %}
 <div class="products-grid">
     {% for p in products %}
-    <div class="product-card">
-        <div class="product-media">
+    {% set best = (p.discounts | map(attribute='percent') | max) if p.discounts else 0 %}
+    <article class="product-card">
+        <a href="{{ url_for('main.product_detail', pid=p.id) }}" class="product-media" aria-label="{{ p.name }}">
             {% if p.image %}
-                <img src="{{ url_for('static', filename='images/' + p.image) }}" alt="{{ p.name }}" class="product-image">
+                <img src="{{ url_for('static', filename='images/' + p.image) }}" alt="{{ p.name }}" class="product-image" loading="lazy">
             {% else %}
                 <div class="product-image-placeholder"><img src="{{ url_for('static', filename='images/icon.png') }}" alt=""></div>
             {% endif %}
-            <div class="product-media-shade"></div>
-            {% if p.stock > 0 %}
+            {% if best > 0 %}
+                <span class="product-badge product-badge--sale">تا {{ best | fa_num }}٪ تخفیف</span>
+            {% elif p.stock > 0 %}
                 <span class="product-badge stock-in">موجود · {{ p.stock | fa_num }}</span>
             {% else %}
                 <span class="product-badge stock-out">ناموجود</span>
             {% endif %}
-        </div>
+        </a>
         <div class="product-info">
             <div class="product-top">
-                <h3>{{ p.name }}</h3>
+                <h3><a href="{{ url_for('main.product_detail', pid=p.id) }}">{{ p.name }}</a></h3>
                 {% if p.category %}<span class="product-cat">{{ p.category }}</span>{% endif %}
             </div>
             {% if p.description %}
-                <p class="product-desc">{{ p.description | truncate(54) }}</p>
+                <p class="product-desc">{{ p.description | truncate(58) }}</p>
             {% endif %}
             <div class="product-price-row">
                 <span class="product-price">{{ p.price | fa_num }}</span>
                 <span class="product-price-unit">تومان</span>
+                {% if p.stock <= 0 %}<span class="product-stock-out">ناموجود</span>{% endif %}
             </div>
             <div class="product-actions">
                 {% if p.stock > 0 %}
-                <form method="POST" action="{{ url_for('cart') }}" class="add-to-cart">
+                <form method="POST" action="{{ url_for('main.cart') }}" class="add-to-cart">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="product_id" value="{{ p.id }}">
                     <input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="btn btn-primary">افزودن به سبد</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-bag-plus"></i>افزودن به سبد
+                    </button>
                 </form>
                 {% else %}
-                <button type="button" class="btn btn-primary" disabled>ناموجود</button>
+                <button type="button" class="btn btn-primary" disabled>
+                    <i class="bi bi-slash-circle"></i>ناموجود
+                </button>
                 {% endif %}
-                <a href="{{ url_for('product_detail', pid=p.id) }}" class="btn btn-ghost">جزئیات</a>
+                <a href="{{ url_for('main.product_detail', pid=p.id) }}" class="btn btn-ghost" aria-label="جزئیات {{ p.name }}">
+                    <i class="bi bi-eye"></i>
+                </a>
             </div>
         </div>
-    </div>
+    </article>
     {% endfor %}
 </div>
 {% else %}
-<p class="no-products">{% if q %}موردی مطابق با «{{ q }}» یافت نشد{% else %}محصولی وجود ندارد{% endif %}</p>
+<div class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+    <h3>{% if q %}موردی یافت نشد{% else %}هنوز محصولی ثبت نشده{% endif %}</h3>
+    <p>{% if q %}برای «{{ q }}» نتیجه‌ای پیدا نکردیم. عبارت دیگری را امتحان کنید.{% else %}به‌زودی محصولات تازه اضافه می‌شوند.{% endif %}</p>
+</div>
 {% endif %}

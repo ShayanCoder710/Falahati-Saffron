@@ -3,26 +3,35 @@
 {% block content %}
 <div class="container">
     <div class="payment-container">
+        <div class="payment-icon"><i class="bi bi-credit-card-2-front"></i></div>
         <h1>درگاه پرداخت</h1>
         <div class="payment-info">
-            <p>مبلغ قابل پرداخت: <strong>{{ order.total_price | fa_num }} تومان</strong></p>
-            <p>شماره سفارش: #{{ order.id | fa_digits }}</p>
+            <p>مبلغ قابل پرداخت</p>
+            <strong>{{ order.total_price | fa_num }} تومان</strong>
+            <p class="payment-order">شماره سفارش: #{{ order.id | fa_digits }}</p>
         </div>
         <div class="payment-mock-actions">
-            <form method="POST" action="{{ url_for('payment_verify') }}">
+            <form method="POST" action="{{ url_for('main.payment_verify') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="payment_ref" value="{{ order.payment_ref }}">
                 <input type="hidden" name="result" value="success">
-                <button type="submit" class="btn btn-primary btn-block">پرداخت موفق</button>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="bi bi-check-circle"></i>پرداخت موفق
+                </button>
             </form>
-            <form method="POST" action="{{ url_for('payment_verify') }}">
+            <form method="POST" action="{{ url_for('main.payment_verify') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="payment_ref" value="{{ order.payment_ref }}">
                 <input type="hidden" name="result" value="fail">
-                <button type="submit" class="btn btn-danger btn-block">پرداخت ناموفق</button>
+                <button type="submit" class="btn btn-danger btn-block">
+                    <i class="bi bi-x-circle"></i>پرداخت ناموفق
+                </button>
             </form>
         </div>
-        <p class="payment-note">محیط تستی فعال است — پرداخت واقعی انجام نمی‌شود؛ با دکمه‌های بالا نتیجه را شبیه‌سازی کنید.</p>
+        <p class="payment-note">
+            <i class="bi bi-info-circle"></i>
+            محیط تستی فعال است — پرداخت واقعی انجام نمی‌شود؛ با دکمه‌های بالا نتیجه را شبیه‌سازی کنید.
+        </p>
     </div>
 </div>
 {% endblock %}
